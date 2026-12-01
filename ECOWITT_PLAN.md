@@ -48,6 +48,9 @@
 ---
 
 ## 5. Dashboard UI Design
+- **Current Conditions Source (Station-First):**
+  - Replace the current NWS/API current conditions already on the Family Center (current outdoor temp, humidity, wind speed/direction, feels like, etc.) with live **WS90 + GW1200** readings—falling back to NWS automatically only if the station is unreachable.
+  - Keep **5-day forecast**, **radar**, and **NWS severe weather alerts** coming from NWS.
 - **Compact Widget (in the open dashboard slot):**
   - Displays the essentials at a glance from across the kitchen: **Outdoor Temp**, **Wind Speed + Direction**, and **Rain Rate / Daily Rain** (updating every ~5 seconds).
 - **Full-Screen Technical View (tap the compact widget to open):**
@@ -64,3 +67,4 @@
 2. Add `ECOWITT_GW_IP=<gw1200-ip>` to `.env`.
 3. Implement the `ecowitt.db` SQLite schema, 5s poller, `/api/ecowitt/live` + `/api/ecowitt/history` endpoints, compact widget, and full-screen technical/graph modal.
 4. Add `family_center/ecowitt.db` to `~/bin/backup_gdrive.sh` on `blackberry`.
+
