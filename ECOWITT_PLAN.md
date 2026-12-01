@@ -67,4 +67,5 @@
 2. Add `ECOWITT_GW_IP=<gw1200-ip>` to `.env`.
 3. Implement the `ecowitt.db` SQLite schema, 5s poller, `/api/ecowitt/live` + `/api/ecowitt/history` endpoints, compact widget, and full-screen technical/graph modal.
 4. Add `family_center/ecowitt.db` to `~/bin/backup_gdrive.sh` on `blackberry`.
+5. **Mirror to `www.swadofel.com` (Mobile/Remote View):** Add a Weather Station page/card on `www.swadofel.com` (`swadofel`) that proxies or pulls the same live Ecowitt readouts and historical graphs from `blackberry` (or the GW1200) so everything is viewable from your phone anywhere.
 
