@@ -21,6 +21,7 @@ __pycache__/
 /templates/default/help.html
 menu.json
 activity.json
+packages.json
 gitsteps.txt
 .DS_Store
 Thumbs.db

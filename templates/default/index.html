@@ -612,6 +612,13 @@
                         <p style="font-size: 0.95rem; font-style: italic; color: #000000; font-weight: 600; margin: 0;">Data unavailable</p>
                     {% endif %}
                 </div>
+
+                <div class="panel" id="widget-packages" onclick="openPackagesModal()" style="cursor: pointer;">
+                    <h3 style="margin-top: 0; margin-bottom: 8px; color: #000000; font-size: 1.25rem; font-weight: 700;">📦 Packages</h3>
+                    <div id="packages-widget-list" style="display: flex; flex-direction: column; gap: 8px;">
+                        <p style="font-size: 0.9rem; font-style: italic; color: #334155; font-weight: 600; margin: 0;">Loading packages...</p>
+                    </div>
+                </div>
             </div>
 
             <div class="col-temp">
@@ -2017,6 +2024,7 @@
                             radarLayers.forEach(layer => layer.setParams({ _t: Date.now() }));
                         }
 
+                        loadPackages();
                         })
                     .catch(err => console.error("Silent UI refresh failed", err));
             }
@@ -2541,6 +2549,211 @@
         } else {
             toggleRadarView(false);
         }
+    </script>
+
+    <div id="packages-modal-overlay" class="modal-overlay" onclick="this.style.display='none'">
+        <div class="lunch-modal" onclick="event.stopPropagation()" style="max-width: 780px; width: 92%; max-height: 88vh; overflow-y: auto; padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 12px; margin-bottom: 16px; gap: 12px;">
+                <h2 style="margin: 0; color: #000000; font-size: 1.55rem; font-weight: 800;">📦 Tracked Packages</h2>
+                <button type="button" onclick="document.getElementById('packages-modal-overlay').style.display='none'" style="background: none; border: none; font-size: 2.2rem; line-height: 1; color: #000000; cursor: pointer; padding: 0; font-weight: bold;">&times;</button>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                <input id="pkg-add-tn" type="text" placeholder="Tracking # (e.g. 1Z...)" style="flex: 1; min-width: 180px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 700;">
+                <input id="pkg-add-label" type="text" placeholder="Label (optional)" style="flex: 1; min-width: 140px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+                <button type="button" onclick="addTrackedPackage()" style="background: #1a73e8; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer;">+ Add</button>
+            </div>
+            <div id="packages-modal-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        </div>
+    </div>
+
+    <script>
+        let cachedPackages = [];
+
+        function _formatPackageTime(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return iso;
+            return d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        }
+
+        async function loadPackages() {
+            try {
+                const res = await fetch('/api/packages?t=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                cachedPackages = Array.isArray(data.packages) ? data.packages : [];
+                renderPackagesWidget(cachedPackages);
+                const overlay = document.getElementById('packages-modal-overlay');
+                if (overlay && overlay.style.display === 'flex') {
+                    renderPackagesModal(cachedPackages);
+                }
+            } catch (e) {
+                console.error('Failed to load packages', e);
+            }
+        }
+
+        function renderPackagesWidget(packages) {
+            const container = document.getElementById('packages-widget-list');
+            if (!container) return;
+            container.textContent = '';
+            if (!packages.length) {
+                const empty = document.createElement('p');
+                empty.style.cssText = 'font-size: 0.9rem; font-style: italic; color: #334155; font-weight: 600; margin: 0;';
+                empty.textContent = 'No active packages. Tap to add one.';
+                container.appendChild(empty);
+                return;
+            }
+            packages.forEach(pkg => {
+                const item = document.createElement('div');
+                item.style.cssText = 'background: rgba(255,255,255,0.55); border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; padding: 8px 10px;';
+
+                const top = document.createElement('div');
+                top.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; font-size: 0.92rem; color: #0f172a;';
+
+                const title = document.createElement('span');
+                title.textContent = pkg.label || pkg.tracking_number;
+
+                const badge = document.createElement('span');
+                badge.style.cssText = pkg.delivered
+                    ? 'font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #dcfce7; color: #166534; white-space: nowrap;'
+                    : 'font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1; white-space: nowrap;';
+                badge.textContent = pkg.delivered ? 'Delivered' : (pkg.carrier || 'UPS');
+
+                top.appendChild(title);
+                top.appendChild(badge);
+                item.appendChild(top);
+
+                const status = document.createElement('div');
+                status.style.cssText = 'font-size: 0.82rem; font-weight: 600; color: #1e293b; margin-top: 3px; line-height: 1.25;';
+                status.textContent = pkg.status || 'Pending check';
+                item.appendChild(status);
+
+                const metaParts = [];
+                if (pkg.eta) metaParts.push('ETA: ' + pkg.eta);
+                if (pkg.location) metaParts.push(pkg.location);
+                if (pkg.last_checked) metaParts.push('Checked ' + _formatPackageTime(pkg.last_checked));
+                if (metaParts.length) {
+                    const meta = document.createElement('div');
+                    meta.style.cssText = 'font-size: 0.74rem; font-weight: 600; color: #475569; margin-top: 2px;';
+                    meta.textContent = metaParts.join(' • ');
+                    item.appendChild(meta);
+                }
+
+                container.appendChild(item);
+            });
+        }
+
+        async function openPackagesModal() {
+            const overlay = document.getElementById('packages-modal-overlay');
+            if (!overlay) return;
+            overlay.style.display = 'flex';
+            await loadPackages();
+            renderPackagesModal(cachedPackages);
+        }
+
+        function renderPackagesModal(packages) {
+            const container = document.getElementById('packages-modal-list');
+            if (!container) return;
+            container.textContent = '';
+            if (!packages.length) {
+                const empty = document.createElement('p');
+                empty.style.cssText = 'color: #475569; font-weight: 600; margin: 0;';
+                empty.textContent = 'No packages currently tracked.';
+                container.appendChild(empty);
+                return;
+            }
+            packages.forEach(pkg => {
+                const card = document.createElement('div');
+                card.style.cssText = 'background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px;';
+
+                const header = document.createElement('div');
+                header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px;';
+
+                const left = document.createElement('div');
+                const title = document.createElement('div');
+                title.style.cssText = 'font-weight: 800; font-size: 1.05rem; color: #0f172a;';
+                title.textContent = pkg.label ? `${pkg.label} (${pkg.tracking_number})` : pkg.tracking_number;
+                left.appendChild(title);
+
+                const right = document.createElement('div');
+                right.style.cssText = 'display: flex; align-items: center; gap: 8px;';
+                const badge = document.createElement('span');
+                badge.style.cssText = pkg.delivered
+                    ? 'font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #dcfce7; color: #166534; white-space: nowrap;'
+                    : 'font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #e0f2fe; color: #0369a1; white-space: nowrap;';
+                badge.textContent = pkg.delivered ? 'Delivered' : (pkg.carrier || 'UPS');
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.textContent = 'Remove';
+                delBtn.style.cssText = 'background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; padding: 4px 10px; font-weight: 700; cursor: pointer; font-size: 0.8rem;';
+                delBtn.onclick = () => removeTrackedPackage(pkg.tracking_number);
+                right.appendChild(badge);
+                right.appendChild(delBtn);
+
+                header.appendChild(left);
+                header.appendChild(right);
+                card.appendChild(header);
+
+                const statusEl = document.createElement('div');
+                statusEl.style.cssText = 'font-weight: 700; color: #1e293b; margin-bottom: 4px;';
+                statusEl.textContent = pkg.status || 'Pending check';
+                card.appendChild(statusEl);
+
+                const details = [];
+                if (pkg.eta) details.push('ETA: ' + pkg.eta);
+                if (pkg.location) details.push('Location: ' + pkg.location);
+                if (pkg.destination) details.push('To: ' + pkg.destination);
+                if (pkg.last_checked) details.push('Last checked: ' + _formatPackageTime(pkg.last_checked));
+                if (details.length) {
+                    const metaEl = document.createElement('div');
+                    metaEl.style.cssText = 'font-size: 0.85rem; color: #475569; font-weight: 600; margin-bottom: 6px;';
+                    metaEl.textContent = details.join(' • ');
+                    card.appendChild(metaEl);
+                }
+
+                if (Array.isArray(pkg.history) && pkg.history.length) {
+                    const ul = document.createElement('ul');
+                    ul.style.cssText = 'margin: 6px 0 0 18px; padding: 0; font-size: 0.82rem; color: #334155;';
+                    pkg.history.forEach(h => {
+                        const li = document.createElement('li');
+                        li.textContent = h;
+                        ul.appendChild(li);
+                    });
+                    card.appendChild(ul);
+                }
+
+                container.appendChild(card);
+            });
+        }
+
+        async function addTrackedPackage() {
+            const tnInput = document.getElementById('pkg-add-tn');
+            const labelInput = document.getElementById('pkg-add-label');
+            const tn = (tnInput.value || '').trim().toUpperCase();
+            if (!tn) return;
+            const label = (labelInput.value || '').trim();
+            await fetch('/api/packages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tracking_number: tn, label: label, carrier: 'UPS', status: 'Queued for next check' })
+            });
+            tnInput.value = '';
+            labelInput.value = '';
+            await loadPackages();
+            renderPackagesModal(cachedPackages);
+        }
+
+        async function removeTrackedPackage(tn) {
+            await fetch('/api/packages', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tracking_number: tn })
+            });
+            await loadPackages();
+            renderPackagesModal(cachedPackages);
+        }
+
+        loadPackages();
     </script>
 </body>
 </html>
