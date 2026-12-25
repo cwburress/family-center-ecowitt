@@ -24,6 +24,7 @@ app.config['UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'static', 'backgrounds')
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 SETTINGS_FILE = os.path.join(BASE_DIR, 'bg_settings.json')
 ACTIVITY_FILE = os.path.join(BASE_DIR, 'activity.json')
+PACKAGES_FILE = os.path.join(BASE_DIR, 'packages.json')
 MENU_FILE = os.path.join(BASE_DIR, 'menu.json')
 ENTREE_IMG_FILE = os.path.join(BASE_DIR, 'entree_images.json')
 ENTREE_IMG_FOLDER = os.path.join(BASE_DIR, 'static', 'entrees')
@@ -1266,6 +1267,104 @@ def api_upload_entree_photo():
         })
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+def _normalize_package_entry(item, existing=None):
+    """Normalize and merge a package tracking payload."""
+    base = dict(existing or {})
+    tn = str(item.get("tracking_number") or base.get("tracking_number") or "").strip().upper()
+    if not tn:
+        return None
+    carrier = str(item.get("carrier") or base.get("carrier") or "UPS").strip().upper()[:20]
+    label = str(item.get("label") if "label" in item else base.get("label") or "").strip()[:80]
+    status = str(item.get("status") if "status" in item else base.get("status") or "Pending check").strip()[:200]
+    eta = str(item.get("eta") if "eta" in item else base.get("eta") or "").strip()[:120]
+    location = str(item.get("location") if "location" in item else base.get("location") or "").strip()[:120]
+    destination = str(item.get("destination") if "destination" in item else base.get("destination") or "").strip()[:120]
+    last_checked = str(item.get("last_checked") if "last_checked" in item else base.get("last_checked") or "").strip()[:64]
+    delivered = bool(item["delivered"]) if "delivered" in item else bool(base.get("delivered", False))
+    raw_history = item.get("history") if "history" in item else base.get("history", [])
+    history = [str(h).strip()[:240] for h in raw_history if str(h).strip()][:10] if isinstance(raw_history, list) else []
+    return {
+        "tracking_number": tn,
+        "carrier": carrier,
+        "label": label,
+        "status": status,
+        "eta": eta,
+        "location": location,
+        "destination": destination,
+        "last_checked": last_checked,
+        "delivered": delivered,
+        "history": history,
+    }
+
+
+def load_packages():
+    """Load tracked packages from packages.json."""
+    if os.path.exists(PACKAGES_FILE):
+        try:
+            with open(PACKAGES_FILE, 'r', encoding='utf-8') as f:
+                raw = json.load(f)
+            if isinstance(raw, dict) and isinstance(raw.get("packages"), list):
+                cleaned = [p for p in (_normalize_package_entry(x) for x in raw["packages"] if isinstance(x, dict)) if p]
+                return {"packages": cleaned}
+        except Exception as e:
+            print(f"Error loading packages.json: {e}")
+    return {"packages": []}
+
+
+def save_packages(data):
+    """Persist tracked packages to packages.json."""
+    with open(PACKAGES_FILE, 'w', encoding='utf-8') as f:
+        json.dump(data, f, indent=2)
+
+
+@app.route('/api/packages', methods=['GET', 'POST', 'DELETE'])
+def api_packages():
+    data = load_packages()
+    if request.method == 'GET':
+        return jsonify(data)
+
+    body = request.get_json(silent=True) or {}
+
+    if request.method == 'DELETE':
+        tn = str(body.get("tracking_number") or request.args.get("tracking_number") or "").strip().upper()
+        if not tn:
+            return jsonify({"status": "error", "error": "Missing tracking_number"}), 400
+        data["packages"] = [p for p in data["packages"] if p["tracking_number"] != tn]
+        save_packages(data)
+        return jsonify({"status": "success", **data})
+
+    existing_by_tn = {p["tracking_number"]: p for p in data["packages"]}
+    if isinstance(body.get("packages"), list):
+        updated = []
+        for raw_item in body["packages"]:
+            if not isinstance(raw_item, dict):
+                continue
+            tn = str(raw_item.get("tracking_number") or "").strip().upper()
+            norm = _normalize_package_entry(raw_item, existing_by_tn.get(tn))
+            if norm:
+                updated.append(norm)
+        data["packages"] = updated
+        save_packages(data)
+        return jsonify({"status": "success", **data})
+
+    tn = str(body.get("tracking_number") or "").strip().upper()
+    norm = _normalize_package_entry(body, existing_by_tn.get(tn))
+    if not norm:
+        return jsonify({"status": "error", "error": "Missing tracking_number"}), 400
+
+    replaced = False
+    for idx, p in enumerate(data["packages"]):
+        if p["tracking_number"] == norm["tracking_number"]:
+            data["packages"][idx] = norm
+            replaced = True
+            break
+    if not replaced:
+        data["packages"].append(norm)
+
+    save_packages(data)
+    return jsonify({"status": "success", **data})
 
 
 if __name__ == '__main__':
