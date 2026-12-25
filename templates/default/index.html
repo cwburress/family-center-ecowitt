@@ -1064,6 +1064,40 @@
                 </div>
             </div>
 
+            <div class="grid-stack-item" gs-id="ecowitt" gs-x="3" gs-y="7" gs-w="3" gs-h="2" gs-min-w="2" gs-min-h="2">
+                <div class="grid-stack-item-content widget-shell">
+                    <button type="button" class="widget-remove-btn" onclick="removeWidget('ecowitt')">×</button>
+                    <div class="panel" id="widget-ecowitt" title="Ecowitt Weather Station" style="display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+                            <h2 style="margin: 0;">🌡️ Weather Station</h2>
+                            <span id="eco-status-dot" style="font-size: 0.72rem; font-weight: 800; color: #64748b;">LIVE</span>
+                        </div>
+                        <div class="panel-body" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: center; flex: 1; min-height: 0;">
+                            <div style="background: rgba(255,255,255,0.55); border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; padding: 6px 8px;">
+                                <div style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #475569;">Outside</div>
+                                <div id="eco-out-temp" style="font-size: 1.25rem; font-weight: 800; color: #0f172a; line-height: 1.1;">--°</div>
+                                <div id="eco-feels" style="font-size: 0.74rem; font-weight: 700; color: #334155;">Feels --°</div>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.55); border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; padding: 6px 8px;">
+                                <div style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #475569;">Inside</div>
+                                <div id="eco-in-temp" style="font-size: 1.25rem; font-weight: 800; color: #0f172a; line-height: 1.1;">--°</div>
+                                <div id="eco-in-hum" style="font-size: 0.74rem; font-weight: 700; color: #334155;">Humidity --%</div>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.55); border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; padding: 6px 8px;">
+                                <div style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #475569;">Wind</div>
+                                <div id="eco-wind" style="font-size: 1.05rem; font-weight: 800; color: #0f172a; line-height: 1.15;">-- mph</div>
+                                <div id="eco-gust" style="font-size: 0.72rem; font-weight: 700; color: #334155;">Gust --</div>
+                            </div>
+                            <div id="eco-rain-box" style="background: rgba(255,255,255,0.55); border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; padding: 6px 8px;">
+                                <div style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #475569;">Rain Gauge</div>
+                                <div id="eco-rain-rate" style="font-size: 1.05rem; font-weight: 800; color: #0f172a; line-height: 1.15;">-- in/hr</div>
+                                <div id="eco-rain-daily" style="font-size: 0.72rem; font-weight: 700; color: #334155;">Today --"</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="grid-stack-item" gs-id="temp" gs-x="3" gs-y="0" gs-w="2" gs-h="9" gs-min-w="2" gs-min-h="2">
                 <div class="grid-stack-item-content widget-shell">
                     <button type="button" class="widget-remove-btn" onclick="removeWidget('temp')">×</button>
@@ -2673,6 +2707,60 @@
                         }
 
                         loadPackages();
+
+        async function loadEcowittLive() {
+            try {
+                const res = await fetch('/api/ecowitt/live?t=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) return;
+                const d = await res.json();
+                const dot = document.getElementById('eco-status-dot');
+                const outEl = document.getElementById('eco-out-temp');
+                const feelsEl = document.getElementById('eco-feels');
+                const inEl = document.getElementById('eco-in-temp');
+                const inHumEl = document.getElementById('eco-in-hum');
+                const windEl = document.getElementById('eco-wind');
+                const gustEl = document.getElementById('eco-gust');
+                const rainRateEl = document.getElementById('eco-rain-rate');
+                const rainDailyEl = document.getElementById('eco-rain-daily');
+                const rainBox = document.getElementById('eco-rain-box');
+
+                if (!d || !d.online) {
+                    if (dot) { dot.textContent = 'OFFLINE'; dot.style.color = '#dc2626'; }
+                    return;
+                }
+                if (dot) { dot.textContent = 'LIVE'; dot.style.color = '#16a34a'; }
+                const u = d.temp_unit || 'F';
+                if (outEl && d.outdoor_temp !== null && d.outdoor_temp !== undefined) outEl.textContent = `${d.outdoor_temp.toFixed(1)}°${u}`;
+                if (feelsEl && d.feels_like !== null && d.feels_like !== undefined) feelsEl.textContent = `Feels ${d.feels_like.toFixed(1)}°`;
+                if (inEl && d.indoor_temp !== null && d.indoor_temp !== undefined) inEl.textContent = `${d.indoor_temp.toFixed(1)}°${d.indoor_unit || u}`;
+                if (inHumEl) inHumEl.textContent = `Humidity ${d.indoor_humidity || '--'}`;
+                if (windEl) {
+                    const spd = (d.wind_speed !== null && d.wind_speed !== undefined) ? d.wind_speed.toFixed(1) : '--';
+                    const dir = d.wind_dir_cardinal ? ` ${d.wind_dir_cardinal}` : '';
+                    windEl.textContent = `${spd} mph${dir}`;
+                }
+                if (gustEl) {
+                    const gst = (d.wind_gust !== null && d.wind_gust !== undefined) ? d.wind_gust.toFixed(1) : '--';
+                    gustEl.textContent = `Gust ${gst} mph`;
+                }
+                if (rainRateEl) {
+                    const rr = (d.rain_rate !== null && d.rain_rate !== undefined) ? d.rain_rate.toFixed(2) : '--';
+                    rainRateEl.textContent = `${rr} in/hr`;
+                }
+                if (rainDailyEl) {
+                    const rd = (d.rain_daily !== null && d.rain_daily !== undefined) ? d.rain_daily.toFixed(2) : '--';
+                    rainDailyEl.textContent = `Today ${rd}"`;
+                }
+                if (rainBox) {
+                    rainBox.style.background = d.is_raining ? 'rgba(224,242,254,0.85)' : 'rgba(255,255,255,0.55)';
+                }
+            } catch (e) {
+                console.error('Ecowitt live fetch failed', e);
+            }
+        }
+
+        loadEcowittLive();
+        setInterval(loadEcowittLive, 5000);
                         })
                     .catch(err => console.error("Silent UI refresh failed", err));
             }
@@ -3287,6 +3375,7 @@
             lunch_hs: "High School Lunch",
             todo: "Morning Checklist",
             packages: "Packages",
+            ecowitt: "Weather Station",
             activity: "School Activity",
             clothing: "What Do I Wear?",
             temp: "Right Now (Temp)",
@@ -4106,6 +4195,60 @@
         }
 
         loadPackages();
+
+        async function loadEcowittLive() {
+            try {
+                const res = await fetch('/api/ecowitt/live?t=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) return;
+                const d = await res.json();
+                const dot = document.getElementById('eco-status-dot');
+                const outEl = document.getElementById('eco-out-temp');
+                const feelsEl = document.getElementById('eco-feels');
+                const inEl = document.getElementById('eco-in-temp');
+                const inHumEl = document.getElementById('eco-in-hum');
+                const windEl = document.getElementById('eco-wind');
+                const gustEl = document.getElementById('eco-gust');
+                const rainRateEl = document.getElementById('eco-rain-rate');
+                const rainDailyEl = document.getElementById('eco-rain-daily');
+                const rainBox = document.getElementById('eco-rain-box');
+
+                if (!d || !d.online) {
+                    if (dot) { dot.textContent = 'OFFLINE'; dot.style.color = '#dc2626'; }
+                    return;
+                }
+                if (dot) { dot.textContent = 'LIVE'; dot.style.color = '#16a34a'; }
+                const u = d.temp_unit || 'F';
+                if (outEl && d.outdoor_temp !== null && d.outdoor_temp !== undefined) outEl.textContent = `${d.outdoor_temp.toFixed(1)}°${u}`;
+                if (feelsEl && d.feels_like !== null && d.feels_like !== undefined) feelsEl.textContent = `Feels ${d.feels_like.toFixed(1)}°`;
+                if (inEl && d.indoor_temp !== null && d.indoor_temp !== undefined) inEl.textContent = `${d.indoor_temp.toFixed(1)}°${d.indoor_unit || u}`;
+                if (inHumEl) inHumEl.textContent = `Humidity ${d.indoor_humidity || '--'}`;
+                if (windEl) {
+                    const spd = (d.wind_speed !== null && d.wind_speed !== undefined) ? d.wind_speed.toFixed(1) : '--';
+                    const dir = d.wind_dir_cardinal ? ` ${d.wind_dir_cardinal}` : '';
+                    windEl.textContent = `${spd} mph${dir}`;
+                }
+                if (gustEl) {
+                    const gst = (d.wind_gust !== null && d.wind_gust !== undefined) ? d.wind_gust.toFixed(1) : '--';
+                    gustEl.textContent = `Gust ${gst} mph`;
+                }
+                if (rainRateEl) {
+                    const rr = (d.rain_rate !== null && d.rain_rate !== undefined) ? d.rain_rate.toFixed(2) : '--';
+                    rainRateEl.textContent = `${rr} in/hr`;
+                }
+                if (rainDailyEl) {
+                    const rd = (d.rain_daily !== null && d.rain_daily !== undefined) ? d.rain_daily.toFixed(2) : '--';
+                    rainDailyEl.textContent = `Today ${rd}"`;
+                }
+                if (rainBox) {
+                    rainBox.style.background = d.is_raining ? 'rgba(224,242,254,0.85)' : 'rgba(255,255,255,0.55)';
+                }
+            } catch (e) {
+                console.error('Ecowitt live fetch failed', e);
+            }
+        }
+
+        loadEcowittLive();
+        setInterval(loadEcowittLive, 5000);
 
         let todoConfigKids = [];
 

@@ -16,6 +16,7 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from dotenv import load_dotenv
+from ecowitt_client import fetch_ecowitt_livedata
 
 # Load variables from .env
 load_dotenv()
@@ -1023,6 +1024,16 @@ threading.Thread(target=poll_service, args=('weather', get_weather, WX_POLL), da
 threading.Thread(target=poll_service, args=('lunch', get_lunch_menu, LUNCH_POLL), daemon=True).start()
 threading.Thread(target=poll_service, args=('activity', get_school_activity, ACTIVITY_POLL), daemon=True).start()
 
+ECOWITT_CACHE = {}
+
+def ecowitt_poll_loop():
+    global ECOWITT_CACHE
+    while True:
+        ECOWITT_CACHE = fetch_ecowitt_livedata()
+        time.sleep(5)
+
+threading.Thread(target=ecowitt_poll_loop, daemon=True).start()
+
 try:
     from sync_basketball import sync_basketball_games
 except ImportError:
@@ -1592,7 +1603,7 @@ def _sanitize_layout_items(items, fallback=None):
         fallback = DEFAULT_LAYOUT_NORMAL
     if not isinstance(items, list):
         return fallback
-    valid_ids = {item["id"] for item in DEFAULT_LAYOUT_RADAR} | {m["widget_id"] for m in SCHOOL_MENUS.values()} | {"todo", "packages"}
+    valid_ids = {item["id"] for item in DEFAULT_LAYOUT_RADAR} | {m["widget_id"] for m in SCHOOL_MENUS.values()} | {"todo", "packages", "ecowitt"}
     cleaned = []
     for item in items:
         wid = str(item.get("id") or "")
@@ -2013,6 +2024,14 @@ def save_packages(data):
     """Persist tracked packages to packages.json."""
     with open(PACKAGES_FILE, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=2)
+
+
+@app.route('/api/ecowitt/live', methods=['GET'])
+def api_ecowitt_live():
+    global ECOWITT_CACHE
+    if not ECOWITT_CACHE:
+        ECOWITT_CACHE = fetch_ecowitt_livedata()
+    return jsonify(ECOWITT_CACHE)
 
 
 @app.route('/api/packages', methods=['GET', 'POST', 'DELETE'])
