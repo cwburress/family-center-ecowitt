@@ -17,6 +17,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from dotenv import load_dotenv
 from ecowitt_client import fetch_ecowitt_livedata
+from ecowitt_db import EcowittRecorder, query_history, query_events
 
 # Load variables from .env
 load_dotenv()
@@ -1025,11 +1026,13 @@ threading.Thread(target=poll_service, args=('lunch', get_lunch_menu, LUNCH_POLL)
 threading.Thread(target=poll_service, args=('activity', get_school_activity, ACTIVITY_POLL), daemon=True).start()
 
 ECOWITT_CACHE = {}
+ECOWITT_RECORDER = EcowittRecorder()
 
 def ecowitt_poll_loop():
     global ECOWITT_CACHE
     while True:
         ECOWITT_CACHE = fetch_ecowitt_livedata()
+        ECOWITT_RECORDER.ingest(ECOWITT_CACHE)
         time.sleep(5)
 
 threading.Thread(target=ecowitt_poll_loop, daemon=True).start()
@@ -2032,6 +2035,21 @@ def api_ecowitt_live():
     if not ECOWITT_CACHE:
         ECOWITT_CACHE = fetch_ecowitt_livedata()
     return jsonify(ECOWITT_CACHE)
+
+
+@app.route('/api/ecowitt/history', methods=['GET'])
+def api_ecowitt_history():
+    range_key = request.args.get('range', '24h').strip().lower()
+    return jsonify(query_history(range_key=range_key))
+
+
+@app.route('/api/ecowitt/events', methods=['GET'])
+def api_ecowitt_events():
+    try:
+        limit = int(request.args.get('limit', 50))
+    except (TypeError, ValueError):
+        limit = 50
+    return jsonify({"events": query_events(limit=limit)})
 
 
 @app.route('/api/packages', methods=['GET', 'POST', 'DELETE'])
