@@ -4217,7 +4217,7 @@
                     windArcEl.setAttribute('stroke', color);
                 }
                 if (windNeedleEl && d.wind_dir_deg !== null && d.wind_dir_deg !== undefined) {
-                    windNeedleEl.style.transform = `rotate(${d.wind_dir_deg}deg)`;
+                    windNeedleEl.style.transform = `rotate(${(d.wind_dir_deg + 180) % 360}deg)`;
                 }
                 if (gustEl) {
                     const gst = (d.wind_gust !== null && d.wind_gust !== undefined) ? d.wind_gust.toFixed(1) : '--';
