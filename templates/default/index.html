@@ -1125,12 +1125,21 @@
                                             <div id="eco-feels" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.3rem, 6.4cqw, 2.05rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-feels-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 1px; margin-top: 0.12em;">°F</span></div>
                                         </div>
                                     </div>
-                                    <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 4px 10px; display: flex; flex-direction: column; justify-content: center;">
-                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                                            <div style="font-size: clamp(0.6rem, 2.2cqw, 0.75rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Inside</div>
-                                            <div id="eco-in-temp" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.2rem, 5.8cqw, 1.85rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-in-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 1px; margin-top: 0.12em;">°F</span></div>
+                                    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                                        <div style="min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 5px 8px; display: flex; flex-direction: column; justify-content: center;">
+                                            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 4px;">
+                                                <div style="font-size: clamp(0.6rem, 2.2cqw, 0.74rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Inside</div>
+                                                <div id="eco-in-hum" style="font-size: clamp(0.62rem, 2.2cqw, 0.76rem); font-weight: 700; color: #475569;">--%</div>
+                                            </div>
+                                            <div id="eco-in-temp" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.25rem, 6cqw, 1.95rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-in-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 1px; margin-top: 0.12em;">°F</span></div>
                                         </div>
-                                        <div id="eco-in-hum" style="font-size: clamp(0.64rem, 2.3cqw, 0.8rem); font-weight: 700; color: #334155; text-align: right;">--% • -- inHg</div>
+                                        <div style="min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 5px 8px; display: flex; flex-direction: column; justify-content: center;">
+                                            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 4px;">
+                                                <div style="font-size: clamp(0.6rem, 2.2cqw, 0.74rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Pressure</div>
+                                                <div id="eco-pressure-trend" style="font-size: clamp(0.62rem, 2.2cqw, 0.76rem); font-weight: 700; color: #475569;"></div>
+                                            </div>
+                                            <div id="eco-pressure" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.15rem, 5.4cqw, 1.75rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-pressure-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 2px; margin-top: 0.14em;">inHg</span></div>
+                                        </div>
                                     </div>
                                     <div id="eco-rain-box" style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 4px 10px; display: flex; flex-direction: column; justify-content: center;">
                                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
@@ -4250,6 +4259,8 @@
                 const dewValEl = document.getElementById('eco-dew-val');
                 const inValEl = document.getElementById('eco-in-val');
                 const inHumEl = document.getElementById('eco-in-hum');
+                const pressureValEl = document.getElementById('eco-pressure-val');
+                const pressureTrendEl = document.getElementById('eco-pressure-trend');
                 const windNumEl = document.getElementById('eco-wind-num');
                 const windUnitEl = document.getElementById('eco-wind-unit');
                 const windArcEl = document.getElementById('eco-wind-arc');
@@ -4273,11 +4284,15 @@
                     if (dewValEl) dewValEl.textContent = `Dew ${dp.toFixed(1)}°`;
                 }
                 if (inValEl && d.indoor_temp !== null && d.indoor_temp !== undefined) inValEl.textContent = d.indoor_temp.toFixed(1);
-                if (inHumEl) {
+                if (inHumEl) inHumEl.textContent = d.indoor_humidity || '--%';
+                if (pressureValEl) {
+                    const pNum = d.pressure_rel ? String(d.pressure_rel).split(' ')[0] : '--';
+                    pressureValEl.textContent = pNum;
+                }
+                if (pressureTrendEl) {
                     const trend = lastEcowittSummary && lastEcowittSummary.pressure_trend;
-                    const arrow = trend === 'Rising' ? ' ↗' : (trend === 'Falling' ? ' ↘' : (trend === 'Steady' ? ' →' : ''));
-                    const pText = d.pressure_rel ? ` • ${d.pressure_rel}${arrow}` : '';
-                    inHumEl.textContent = `${d.indoor_humidity || '--'}${pText}`;
+                    const arrow = trend === 'Rising' ? '↗' : (trend === 'Falling' ? '↘' : (trend === 'Steady' ? '→' : ''));
+                    pressureTrendEl.textContent = trend ? `${arrow} ${trend}` : '';
                 }
 
                 const spd = (d.wind_speed !== null && d.wind_speed !== undefined) ? d.wind_speed : null;
