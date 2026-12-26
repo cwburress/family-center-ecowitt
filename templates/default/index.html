@@ -3308,7 +3308,11 @@
                 // Round timestamp to nearest 5 minutes
                 const roundedMs = Math.round(frameTime.getTime() / 300000) * 300000;
                 const roundedTime = new Date(roundedMs);
-                tsEl.innerText = roundedTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                const hrs24 = roundedTime.getHours();
+                const mins = String(roundedTime.getMinutes()).padStart(2, '0');
+                const suffix = hrs24 >= 12 ? 'p' : 'a';
+                const hrs12 = hrs24 % 12 || 12;
+                tsEl.innerText = `${hrs12}:${mins}${suffix}`;
             }
 
             let currentFrame = 0;
