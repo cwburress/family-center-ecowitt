@@ -4346,28 +4346,36 @@
                     rainBox.style.background = d.is_raining ? 'rgba(224,242,254,0.85)' : 'rgba(255,255,255,0.52)';
                 }
                 if (burnStatusEl && burnReasonEl && burnBox) {
+                    const countyBan = Boolean(d.burn_ban && d.burn_ban.active);
                     const rh = d.outdoor_humidity ? parseFloat(String(d.outdoor_humidity).replace('%', '')) : null;
                     const gst = (d.wind_gust !== null && d.wind_gust !== undefined) ? d.wind_gust : 0;
                     const wnd = (spd !== null) ? spd : 0;
                     let doNotBurn = false;
                     let reason = '';
-                    if (wnd >= 12 || gst >= 18) {
-                        doNotBurn = true;
-                        reason = `Windy (Gust ${gst.toFixed(0)} mph)`;
-                    } else if (rh !== null && !isNaN(rh) && rh <= 20) {
-                        doNotBurn = true;
-                        reason = `Very Dry (${rh.toFixed(0)}% RH)`;
-                    } else if (rh !== null && !isNaN(rh) && rh <= 30 && (wnd >= 8 || gst >= 12)) {
-                        doNotBurn = true;
-                        reason = `Dry & Breezy (${rh.toFixed(0)}% RH)`;
+                    if (countyBan) {
+                        burnStatusEl.textContent = 'BURN BAN';
+                        burnStatusEl.style.color = '#dc2626';
+                        burnReasonEl.textContent = 'Crawford County';
+                        burnBox.style.background = 'rgba(254,226,226,0.85)';
                     } else {
-                        const rhTxt = (rh !== null && !isNaN(rh)) ? `${rh.toFixed(0)}% RH` : '--% RH';
-                        reason = `${wnd.toFixed(0)} mph • ${rhTxt}`;
+                        if (wnd >= 12 || gst >= 18) {
+                            doNotBurn = true;
+                            reason = `Windy (Gust ${gst.toFixed(0)} mph)`;
+                        } else if (rh !== null && !isNaN(rh) && rh <= 20) {
+                            doNotBurn = true;
+                            reason = `Very Dry (${rh.toFixed(0)}% RH)`;
+                        } else if (rh !== null && !isNaN(rh) && rh <= 30 && (wnd >= 8 || gst >= 12)) {
+                            doNotBurn = true;
+                            reason = `Dry & Breezy (${rh.toFixed(0)}% RH)`;
+                        } else {
+                            const rhTxt = (rh !== null && !isNaN(rh)) ? `${rh.toFixed(0)}% RH` : '--% RH';
+                            reason = `${wnd.toFixed(0)} mph • ${rhTxt}`;
+                        }
+                        burnStatusEl.textContent = doNotBurn ? 'DO NOT BURN' : 'OKAY TO BURN';
+                        burnStatusEl.style.color = doNotBurn ? '#dc2626' : '#15803d';
+                        burnReasonEl.textContent = reason;
+                        burnBox.style.background = doNotBurn ? 'rgba(254,226,226,0.75)' : 'rgba(220,252,231,0.65)';
                     }
-                    burnStatusEl.textContent = doNotBurn ? 'DO NOT BURN' : 'OKAY TO BURN';
-                    burnStatusEl.style.color = doNotBurn ? '#dc2626' : '#15803d';
-                    burnReasonEl.textContent = reason;
-                    burnBox.style.background = doNotBurn ? 'rgba(254,226,226,0.75)' : 'rgba(220,252,231,0.65)';
                 }
             } catch (e) {
                 console.error('Ecowitt live fetch failed', e);

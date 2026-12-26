@@ -1,6 +1,7 @@
 import datetime
 import json
 import os
+import re
 import urllib.request
 
 CARDINALS = [
@@ -103,3 +104,47 @@ def fetch_ecowitt_livedata(gw_ip=None, timeout=2.5):
             "updated_at": datetime.datetime.now().isoformat(timespec="seconds"),
             "error": str(exc),
         }
+
+
+def fetch_crawford_burn_ban(county="Crawford", timeout=6.0):
+    """Fetch official Arkansas Forestry Division burn ban & wildfire risk for a county."""
+    url = "https://www.arkfireinfo.org/"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            html = resp.read().decode("utf-8", "replace")
+
+        ban_active = False
+        m_ban = re.search(r"<h2>\s*Burn Bans:\s*</h2>(.*?)(?:<h2\b|</div>)", html, re.I | re.S)
+        if m_ban:
+            ban_text = re.sub(r"<[^>]+>", " ", m_ban.group(1))
+            ban_text = re.sub(r"\s+", " ", ban_text).strip()
+            if "no burn bans in effect" not in ban_text.lower():
+                if re.search(rf"\b{re.escape(county)}\b", ban_text, re.I):
+                    ban_active = True
+
+        risk_level = None
+        for lvl in ("Extreme", "Very High", "High", "Moderate", "Low"):
+            m_risk = re.search(rf"<h2[^>]*>\s*{lvl}\s+Risk\s+Counties[^<]*</h2>(.*?)(?:<h2\b|</div>)", html, re.I | re.S)
+            if m_risk:
+                risk_text = re.sub(r"<[^>]+>", " ", m_risk.group(1))
+                if re.search(rf"\b{re.escape(county)}\b", risk_text, re.I):
+                    risk_level = lvl
+                    break
+
+        return {
+            "ok": True,
+            "county": county,
+            "active": ban_active,
+            "risk_level": risk_level,
+            "checked_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "county": county,
+            "active": False,
+            "error": str(exc),
+            "checked_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        }
+

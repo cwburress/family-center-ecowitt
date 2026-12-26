@@ -16,7 +16,7 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from dotenv import load_dotenv
-from ecowitt_client import fetch_ecowitt_livedata
+from ecowitt_client import fetch_ecowitt_livedata, fetch_crawford_burn_ban
 from ecowitt_db import EcowittRecorder, query_history, query_events
 
 # Load variables from .env
@@ -1027,6 +1027,13 @@ threading.Thread(target=poll_service, args=('activity', get_school_activity, ACT
 
 ECOWITT_CACHE = {}
 ECOWITT_RECORDER = EcowittRecorder()
+BURN_BAN_CACHE = {}
+
+def burn_ban_poll_loop():
+    global BURN_BAN_CACHE
+    while True:
+        BURN_BAN_CACHE = fetch_crawford_burn_ban("Crawford")
+        time.sleep(1800)
 
 def ecowitt_poll_loop():
     global ECOWITT_CACHE
@@ -1035,6 +1042,7 @@ def ecowitt_poll_loop():
         ECOWITT_RECORDER.ingest(ECOWITT_CACHE)
         time.sleep(5)
 
+threading.Thread(target=burn_ban_poll_loop, daemon=True).start()
 threading.Thread(target=ecowitt_poll_loop, daemon=True).start()
 
 try:
@@ -2031,10 +2039,14 @@ def save_packages(data):
 
 @app.route('/api/ecowitt/live', methods=['GET'])
 def api_ecowitt_live():
-    global ECOWITT_CACHE
+    global ECOWITT_CACHE, BURN_BAN_CACHE
     if not ECOWITT_CACHE:
         ECOWITT_CACHE = fetch_ecowitt_livedata()
-    return jsonify(ECOWITT_CACHE)
+    if not BURN_BAN_CACHE:
+        BURN_BAN_CACHE = fetch_crawford_burn_ban("Crawford")
+    payload = dict(ECOWITT_CACHE)
+    payload["burn_ban"] = BURN_BAN_CACHE
+    return jsonify(payload)
 
 
 @app.route('/api/ecowitt/history', methods=['GET'])
