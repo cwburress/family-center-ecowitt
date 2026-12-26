@@ -282,12 +282,31 @@ def query_history(range_key="24h", db_path=DEFAULT_DB_PATH, now_ts=None):
             (since,),
         ).fetchall()
 
+        latest_p = conn.execute(
+            "SELECT ts, pressure_rel FROM samples WHERE pressure_rel IS NOT NULL ORDER BY ts DESC LIMIT 1"
+        ).fetchone()
+        past_p = None
+        if latest_p:
+            past_p = conn.execute(
+                "SELECT pressure_rel FROM samples WHERE pressure_rel IS NOT NULL AND ts <= ? ORDER BY ts DESC LIMIT 1",
+                (latest_p["ts"] - 3 * 3600,),
+            ).fetchone()
+
+    summary = dict(summary_row) if summary_row else {}
+    if latest_p and past_p and latest_p["pressure_rel"] is not None and past_p["pressure_rel"] is not None:
+        delta = round(float(latest_p["pressure_rel"]) - float(past_p["pressure_rel"]), 3)
+        summary["pressure_delta_3h"] = delta
+        summary["pressure_trend"] = "Rising" if delta >= 0.03 else ("Falling" if delta <= -0.03 else "Steady")
+    else:
+        summary["pressure_delta_3h"] = None
+        summary["pressure_trend"] = None
+
     return {
         "range": range_key if range_key in configs else "24h",
         "bucket_seconds": bucket_sec,
         "since": since,
         "samples": [dict(r) for r in rows],
-        "summary": dict(summary_row) if summary_row else {},
+        "summary": summary,
         "events": [dict(e) for e in events_rows],
     }
 

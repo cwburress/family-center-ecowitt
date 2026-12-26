@@ -1072,60 +1072,81 @@
                             <h2 style="margin: 0; font-size: clamp(1rem, 4.5cqw, 1.45rem);">🌡️ Weather Station</h2>
                             <span id="eco-status-dot" style="font-size: 0.78rem; font-weight: 800; color: #16a34a; letter-spacing: 0.5px;">● LIVE</span>
                         </div>
-                        <div class="panel-body" style="display: grid; grid-template-columns: 1.05fr 1fr; gap: 10px; flex: 1; min-height: 0; align-items: stretch;">
-                            <!-- Left: Wind Speed & Direction Dial -->
-                            <div style="background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 0; overflow: hidden;">
-                                <div style="font-size: clamp(0.68rem, 2.8cqw, 0.85rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #475569; flex-shrink: 0;">Wind Speed &amp; Dir</div>
-                                <div style="position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;">
-                                    <svg id="eco-wind-svg" viewBox="0 0 180 180" onclick="toggleEcowittWindMode(event)" style="width: 100%; height: 100%; max-width: 175px; max-height: 175px; cursor: pointer;" title="Tap to toggle: Black = blowing toward, Red = meteorological source">
-                                        <!-- Outer compass ring -->
-                                        <circle cx="90" cy="90" r="76" fill="rgba(255,255,255,0.55)" stroke="rgba(15,23,42,0.14)" stroke-width="2"/>
-                                        <!-- Speed gauge track -->
-                                        <circle cx="90" cy="90" r="62" fill="none" stroke="rgba(15,23,42,0.10)" stroke-width="10"/>
-                                        <!-- Dynamic speed arc (circumference = 2*pi*62 ≈ 389.56) -->
-                                        <circle id="eco-wind-arc" cx="90" cy="90" r="62" fill="none" stroke="#0ea5e9" stroke-width="10" stroke-linecap="round"
-                                                stroke-dasharray="389.56" stroke-dashoffset="389.56"
-                                                transform="rotate(-90 90 90)" style="transition: stroke-dashoffset 0.5s ease, stroke 0.5s ease;"/>
-                                        <!-- Cardinal labels -->
-                                        <text x="90" y="21" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">N</text>
-                                        <text x="163" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">E</text>
-                                        <text x="90" y="170" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">S</text>
-                                        <text x="17" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">W</text>
-                                        <!-- Rotating direction pointer -->
-                                        <g id="eco-wind-needle" style="transform-origin: 90px 90px; transition: transform 0.6s ease-out;">
-                                            <polygon id="eco-wind-arrow" points="90,24 83,39 97,39" fill="#0f172a"/>
-                                        </g>
-                                        <!-- Center speed readout -->
-                                        <text id="eco-wind-num" x="90" y="94" text-anchor="middle" font-size="34" font-weight="900" fill="#0f172a">--</text>
-                                        <text id="eco-wind-unit" x="90" y="114" text-anchor="middle" font-size="12" font-weight="800" fill="#334155">mph --</text>
-                                    </svg>
+                        <div class="panel-body" style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0;">
+                            <div style="display: grid; grid-template-columns: 1.05fr 1fr; gap: 10px; flex: 1; min-height: 0; align-items: stretch;">
+                                <!-- Left: Wind Speed & Direction Dial -->
+                                <div style="background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 0; overflow: hidden;">
+                                    <div style="font-size: clamp(0.65rem, 2.6cqw, 0.82rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #475569; flex-shrink: 0;">Wind Speed &amp; Dir</div>
+                                    <div style="position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;">
+                                        <svg id="eco-wind-svg" viewBox="0 0 180 180" onclick="toggleEcowittWindMode(event)" style="width: 100%; height: 100%; max-width: 160px; max-height: 160px; cursor: pointer;" title="Tap to toggle: Black = blowing toward, Red = meteorological source">
+                                            <!-- Outer compass ring -->
+                                            <circle cx="90" cy="90" r="76" fill="rgba(255,255,255,0.55)" stroke="rgba(15,23,42,0.14)" stroke-width="2"/>
+                                            <!-- Speed gauge track -->
+                                            <circle cx="90" cy="90" r="62" fill="none" stroke="rgba(15,23,42,0.10)" stroke-width="10"/>
+                                            <!-- Dynamic speed arc (circumference = 2*pi*62 ≈ 389.56) -->
+                                            <circle id="eco-wind-arc" cx="90" cy="90" r="62" fill="none" stroke="#0ea5e9" stroke-width="10" stroke-linecap="round"
+                                                    stroke-dasharray="389.56" stroke-dashoffset="389.56"
+                                                    transform="rotate(-90 90 90)" style="transition: stroke-dashoffset 0.5s ease, stroke 0.5s ease;"/>
+                                            <!-- Cardinal labels -->
+                                            <text x="90" y="21" text-anchor="middle" font-size="12" font-weight="800" fill="#dc2626">N</text>
+                                            <text x="163" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">E</text>
+                                            <text x="90" y="170" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">S</text>
+                                            <text x="17" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">W</text>
+                                            <!-- Rotating direction pointer -->
+                                            <g id="eco-wind-needle" style="transform-origin: 90px 90px; transition: transform 0.6s ease-out;">
+                                                <polygon id="eco-wind-arrow" points="90,24 83,39 97,39" fill="#0f172a"/>
+                                            </g>
+                                            <!-- Center speed readout -->
+                                            <text id="eco-wind-num" x="90" y="94" text-anchor="middle" font-size="34" font-weight="900" fill="#0f172a">--</text>
+                                            <text id="eco-wind-unit" x="90" y="114" text-anchor="middle" font-size="12" font-weight="800" fill="#334155">mph --</text>
+                                        </svg>
+                                    </div>
+                                    <div id="eco-gust" style="font-size: clamp(0.7rem, 2.8cqw, 0.9rem); font-weight: 800; color: #334155; flex-shrink: 0; text-align: center;">Gust --</div>
                                 </div>
-                                <div id="eco-gust" style="font-size: clamp(0.75rem, 3cqw, 0.95rem); font-weight: 800; color: #334155; flex-shrink: 0;">Gust -- mph</div>
+
+                                <!-- Right: Stacked Large Metric Cards -->
+                                <div style="display: flex; flex-direction: column; gap: 6px; min-height: 0;">
+                                    <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center;">
+                                        <div style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Outside</div>
+                                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
+                                            <div id="eco-out-temp" style="font-size: clamp(1.3rem, 7cqw, 2.2rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--°</div>
+                                            <div id="eco-feels" style="font-size: clamp(0.7rem, 2.7cqw, 0.9rem); font-weight: 700; color: #334155;">Feels --° • Dew --°</div>
+                                        </div>
+                                    </div>
+                                    <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center;">
+                                        <div style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Inside &amp; Pressure</div>
+                                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
+                                            <div id="eco-in-temp" style="font-size: clamp(1.3rem, 7cqw, 2.2rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--°</div>
+                                            <div id="eco-in-hum" style="font-size: clamp(0.7rem, 2.7cqw, 0.9rem); font-weight: 700; color: #334155;">--% • -- inHg</div>
+                                        </div>
+                                    </div>
+                                    <div id="eco-rain-box" style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center;">
+                                        <div style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Rain Gauge</div>
+                                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
+                                            <div id="eco-rain-daily" style="font-size: clamp(1.25rem, 6.5cqw, 2.05rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--"</div>
+                                            <div id="eco-rain-rate" style="font-size: clamp(0.7rem, 2.7cqw, 0.9rem); font-weight: 700; color: #334155;">-- in/hr</div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
-                            <!-- Right: Stacked Large Metric Cards -->
-                            <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0;">
-                                <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center;">
-                                    <div style="font-size: clamp(0.65rem, 2.6cqw, 0.82rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Outside</div>
-                                    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-                                        <div id="eco-out-temp" style="font-size: clamp(1.4rem, 7.5cqw, 2.45rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--°</div>
-                                        <div id="eco-feels" style="font-size: clamp(0.75rem, 3cqw, 0.98rem); font-weight: 700; color: #334155;">Feels --°</div>
-                                    </div>
+                            <!-- Bottom: Full-width 24h Outside Temp Line Graph -->
+                            <div style="background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 12px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;">
+                                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
+                                    <span style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">24h Outside Temp</span>
+                                    <span id="eco-temp-hilo" style="font-size: clamp(0.68rem, 2.6cqw, 0.86rem); font-weight: 800; color: #334155;">Collecting 24h data...</span>
                                 </div>
-                                <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center;">
-                                    <div style="font-size: clamp(0.65rem, 2.6cqw, 0.82rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Inside</div>
-                                    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-                                        <div id="eco-in-temp" style="font-size: clamp(1.4rem, 7.5cqw, 2.45rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--°</div>
-                                        <div id="eco-in-hum" style="font-size: clamp(0.75rem, 3cqw, 0.98rem); font-weight: 700; color: #334155;">Humidity --%</div>
-                                    </div>
-                                </div>
-                                <div id="eco-rain-box" style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center;">
-                                    <div style="font-size: clamp(0.65rem, 2.6cqw, 0.82rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Rain Gauge</div>
-                                    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-                                        <div id="eco-rain-daily" style="font-size: clamp(1.35rem, 7cqw, 2.25rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--"</div>
-                                        <div id="eco-rain-rate" style="font-size: clamp(0.75rem, 3cqw, 0.98rem); font-weight: 700; color: #334155;">-- in/hr</div>
-                                    </div>
-                                </div>
+                                <svg id="eco-temp-sparkline" viewBox="0 0 320 52" preserveAspectRatio="none" style="width: 100%; height: 48px; display: block;">
+                                    <defs>
+                                        <linearGradient id="ecoTempFill" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#f97316" stop-opacity="0.32"/>
+                                            <stop offset="100%" stop-color="#f97316" stop-opacity="0.02"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <path id="eco-temp-area" d="" fill="url(#ecoTempFill)"/>
+                                    <path id="eco-temp-line" d="" fill="none" stroke="#ea580c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <circle id="eco-temp-dot" cx="0" cy="0" r="3.5" fill="#ea580c" stroke="#ffffff" stroke-width="1.5" style="display: none;"/>
+                                </svg>
                             </div>
                         </div>
                     </div>
@@ -4178,6 +4199,7 @@
 
         let ecowittWindFromMode = localStorage.getItem('ecowittWindFromMode') === '1';
         let lastEcowittData = null;
+        let lastEcowittSummary = null;
 
         function _applyEcowittWindArrow(d) {
             const windNeedleEl = document.getElementById('eco-wind-needle');
@@ -4221,9 +4243,18 @@
                 if (dot) { dot.textContent = '● LIVE'; dot.style.color = '#16a34a'; }
                 const u = d.temp_unit || 'F';
                 if (outEl && d.outdoor_temp !== null && d.outdoor_temp !== undefined) outEl.textContent = `${d.outdoor_temp.toFixed(1)}°${u}`;
-                if (feelsEl && d.feels_like !== null && d.feels_like !== undefined) feelsEl.textContent = `Feels ${d.feels_like.toFixed(1)}°`;
+                if (feelsEl) {
+                    const fl = (d.feels_like !== null && d.feels_like !== undefined) ? `${d.feels_like.toFixed(1)}°` : '--°';
+                    const dp = (d.dew_point !== null && d.dew_point !== undefined) ? `${d.dew_point.toFixed(1)}°` : '--°';
+                    feelsEl.textContent = `Feels ${fl} • Dew ${dp}`;
+                }
                 if (inEl && d.indoor_temp !== null && d.indoor_temp !== undefined) inEl.textContent = `${d.indoor_temp.toFixed(1)}°${d.indoor_unit || u}`;
-                if (inHumEl) inHumEl.textContent = `Humidity ${d.indoor_humidity || '--'}`;
+                if (inHumEl) {
+                    const trend = lastEcowittSummary && lastEcowittSummary.pressure_trend;
+                    const arrow = trend === 'Rising' ? ' ↗' : (trend === 'Falling' ? ' ↘' : (trend === 'Steady' ? ' →' : ''));
+                    const pText = d.pressure_rel ? ` • ${d.pressure_rel}${arrow}` : '';
+                    inHumEl.textContent = `${d.indoor_humidity || '--'}${pText}`;
+                }
 
                 const spd = (d.wind_speed !== null && d.wind_speed !== undefined) ? d.wind_speed : null;
                 if (windNumEl) windNumEl.textContent = spd !== null ? spd.toFixed(1) : '--';
@@ -4238,7 +4269,10 @@
                 _applyEcowittWindArrow(d);
                 if (gustEl) {
                     const gst = (d.wind_gust !== null && d.wind_gust !== undefined) ? d.wind_gust.toFixed(1) : '--';
-                    gustEl.textContent = `Gust ${gst} mph`;
+                    const pk = (lastEcowittSummary && lastEcowittSummary.max_wind_gust !== null && lastEcowittSummary.max_wind_gust !== undefined)
+                        ? ` • 24h ${lastEcowittSummary.max_wind_gust.toFixed(1)}`
+                        : '';
+                    gustEl.textContent = `Gust ${gst}${pk} mph`;
                 }
                 if (rainDailyEl) {
                     const rd = (d.rain_daily !== null && d.rain_daily !== undefined) ? d.rain_daily.toFixed(2) : '--';
@@ -4258,6 +4292,54 @@
 
         loadEcowittLive();
         setInterval(loadEcowittLive, 5000);
+
+        async function loadEcowittSparkline() {
+            try {
+                const res = await fetch('/api/ecowitt/history?range=24h&t=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                lastEcowittSummary = data.summary || null;
+
+                const samples = (data.samples || []).filter(s => s.outdoor_temp !== null && s.outdoor_temp !== undefined);
+                const hiloEl = document.getElementById('eco-temp-hilo');
+                const lineEl = document.getElementById('eco-temp-line');
+                const areaEl = document.getElementById('eco-temp-area');
+                const dotEl = document.getElementById('eco-temp-dot');
+
+                if (hiloEl && lastEcowittSummary && lastEcowittSummary.min_outdoor_temp !== null && lastEcowittSummary.max_outdoor_temp !== null) {
+                    hiloEl.textContent = `Low ${lastEcowittSummary.min_outdoor_temp.toFixed(1)}° • High ${lastEcowittSummary.max_outdoor_temp.toFixed(1)}°`;
+                } else if (hiloEl) {
+                    hiloEl.textContent = `${samples.length} min recorded`;
+                }
+
+                if (samples.length < 2 || !lineEl || !areaEl || !dotEl) return;
+                const W = 320, H = 52, padY = 6;
+                const temps = samples.map(s => s.outdoor_temp);
+                const minT = Math.min(...temps);
+                const maxT = Math.max(...temps);
+                const span = Math.max(0.5, maxT - minT);
+
+                const pts = samples.map((s, idx) => {
+                    const x = (idx / (samples.length - 1)) * W;
+                    const y = H - padY - ((s.outdoor_temp - minT) / span) * (H - padY * 2);
+                    return [x, y];
+                });
+
+                const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+                const areaD = `${lineD} L${W},${H} L0,${H} Z`;
+                lineEl.setAttribute('d', lineD);
+                areaEl.setAttribute('d', areaD);
+                const lastPt = pts[pts.length - 1];
+                dotEl.setAttribute('cx', lastPt[0].toFixed(1));
+                dotEl.setAttribute('cy', lastPt[1].toFixed(1));
+                dotEl.style.display = 'block';
+            } catch (e) {
+                console.error('Ecowitt sparkline failed', e);
+            }
+        }
+
+        loadEcowittSparkline();
+        setInterval(loadEcowittSparkline, 60000);
 
         let todoConfigKids = [];
 
