@@ -1067,7 +1067,7 @@
             <div class="grid-stack-item" gs-id="ecowitt" gs-x="3" gs-y="7" gs-w="4" gs-h="4" gs-min-w="2" gs-min-h="2">
                 <div class="grid-stack-item-content widget-shell">
                     <button type="button" class="widget-remove-btn" onclick="removeWidget('ecowitt')">×</button>
-                    <div class="panel" id="widget-ecowitt" title="Ecowitt Weather Station" style="display: flex; flex-direction: column; overflow: hidden; container-type: size;">
+                    <div class="panel" id="widget-ecowitt" onclick="openEcowittModal()" title="Tap for Weather Station Center" style="cursor: pointer; display: flex; flex-direction: column; overflow: hidden; container-type: size;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-shrink: 0;">
                             <h2 style="margin: 0; font-size: clamp(1rem, 4.5cqw, 1.45rem);">🌡️ Weather Station</h2>
                             <span id="eco-status-dot" style="font-size: 0.78rem; font-weight: 800; color: #16a34a; letter-spacing: 0.5px;">● LIVE</span>
@@ -3409,6 +3409,64 @@
             toggleRadarView(false);
         }
     </script>
+    <div id="ecowitt-modal-overlay" class="modal-overlay" onclick="this.style.display='none'">
+        <div class="lunch-modal" onclick="event.stopPropagation()" style="max-width: 1120px; width: 95%; max-height: 92vh; overflow-y: auto; padding: 20px 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; gap: 12px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <h2 style="margin: 0; color: #0f172a; font-size: 1.5rem; font-weight: 800;">🌡️ Weather Station Center</h2>
+                    <span id="eco-modal-live-badge" style="font-size: 0.78rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #dcfce7; color: #166534;">● LIVE</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button type="button" class="eco-range-btn" data-range="24h" onclick="loadEcowittModal('24h')" style="padding: 6px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #1a73e8; color: #fff; font-weight: 800; cursor: pointer;">24H</button>
+                    <button type="button" class="eco-range-btn" data-range="7d" onclick="loadEcowittModal('7d')" style="padding: 6px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-weight: 800; cursor: pointer;">7D</button>
+                    <button type="button" class="eco-range-btn" data-range="30d" onclick="loadEcowittModal('30d')" style="padding: 6px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-weight: 800; cursor: pointer;">30D</button>
+                    <button type="button" onclick="document.getElementById('ecowitt-modal-overlay').style.display='none'" style="background: none; border: none; font-size: 2.2rem; line-height: 1; color: #000000; cursor: pointer; padding: 0 0 0 8px; font-weight: bold;">&times;</button>
+                </div>
+            </div>
+
+            <!-- Live Sensor Grid -->
+            <div id="eco-modal-sensors" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 18px;"></div>
+
+            <!-- Charts Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; margin-bottom: 18px;">
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+                        <strong style="color: #0f172a; font-size: 0.95rem;">Temperature &amp; Dew Point (°F)</strong>
+                        <span id="eco-chart-temp-meta" style="font-size: 0.8rem; font-weight: 700; color: #475569;"></span>
+                    </div>
+                    <svg id="eco-chart-temp" viewBox="0 0 420 120" style="width: 100%; height: 125px; display: block;"></svg>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+                        <strong style="color: #0f172a; font-size: 0.95rem;">Wind Speed &amp; Gust (mph)</strong>
+                        <span id="eco-chart-wind-meta" style="font-size: 0.8rem; font-weight: 700; color: #475569;"></span>
+                    </div>
+                    <svg id="eco-chart-wind" viewBox="0 0 420 120" style="width: 100%; height: 125px; display: block;"></svg>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+                        <strong style="color: #0f172a; font-size: 0.95rem;">Barometric Pressure (inHg)</strong>
+                        <span id="eco-chart-press-meta" style="font-size: 0.8rem; font-weight: 700; color: #475569;"></span>
+                    </div>
+                    <svg id="eco-chart-press" viewBox="0 0 420 120" style="width: 100%; height: 125px; display: block;"></svg>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+                        <strong style="color: #0f172a; font-size: 0.95rem;">Rainfall (in)</strong>
+                        <span id="eco-chart-rain-meta" style="font-size: 0.8rem; font-weight: 700; color: #475569;"></span>
+                    </div>
+                    <svg id="eco-chart-rain" viewBox="0 0 420 120" style="width: 100%; height: 125px; display: block;"></svg>
+                </div>
+            </div>
+
+            <!-- Events & Records Log -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px;">
+                <strong style="color: #0f172a; font-size: 0.95rem; display: block; margin-bottom: 8px;">Notable Weather Events &amp; Alerts</strong>
+                <div id="eco-modal-events" style="display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem; color: #334155;"></div>
+            </div>
+        </div>
+    </div>
+
     <div id="packages-modal-overlay" class="modal-overlay" onclick="this.style.display='none'">
         <div class="lunch-modal" onclick="event.stopPropagation()" style="max-width: 780px; width: 92%; max-height: 88vh; overflow-y: auto; padding: 24px;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 12px; margin-bottom: 16px; gap: 12px;">
@@ -4559,6 +4617,203 @@
 
         loadEcowittSparkline();
         setInterval(loadEcowittSparkline, 60000);
+
+        let currentEcowittModalRange = '24h';
+
+        function openEcowittModal() {
+            if (document.body.classList.contains('layout-editing')) return;
+            const overlay = document.getElementById('ecowitt-modal-overlay');
+            if (!overlay) return;
+            overlay.style.display = 'flex';
+            loadEcowittModal(currentEcowittModalRange);
+        }
+
+        function _renderDualLineSvg(svgId, seriesA, seriesB, colorA, colorB, decimals) {
+            const svg = document.getElementById(svgId);
+            if (!svg) return;
+            svg.textContent = '';
+            const vals = [...seriesA, ...seriesB].filter(v => v !== null && v !== undefined && !isNaN(v));
+            if (vals.length < 2) {
+                const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                txt.setAttribute('x', '210'); txt.setAttribute('y', '64');
+                txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('fill', '#64748b');
+                txt.setAttribute('font-size', '13'); txt.setAttribute('font-weight', '700');
+                txt.textContent = 'Not enough samples yet';
+                svg.appendChild(txt);
+                return;
+            }
+            const x0 = 42, x1 = 412, y0 = 12, y1 = 104;
+            const minV = Math.min(...vals);
+            const maxV = Math.max(...vals);
+            const span = Math.max(decimals >= 2 ? 0.05 : 0.5, maxV - minV);
+
+            [0, 0.5, 1].forEach(f => {
+                const y = y0 + f * (y1 - y0);
+                const v = maxV - f * (maxV - minV);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x0); line.setAttribute('y1', y);
+                line.setAttribute('x2', x1); line.setAttribute('y2', y);
+                line.setAttribute('stroke', '#e2e8f0'); line.setAttribute('stroke-dasharray', '3 3');
+                svg.appendChild(line);
+
+                const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                lbl.setAttribute('x', x0 - 5); lbl.setAttribute('y', y + 4);
+                lbl.setAttribute('text-anchor', 'end'); lbl.setAttribute('font-size', '10');
+                lbl.setAttribute('font-weight', '700'); lbl.setAttribute('fill', '#64748b');
+                lbl.textContent = v.toFixed(decimals);
+                svg.appendChild(lbl);
+            });
+
+            function addPath(arr, color, dashed) {
+                const pts = [];
+                arr.forEach((v, idx) => {
+                    if (v === null || v === undefined || isNaN(v)) return;
+                    const x = x0 + (idx / Math.max(1, arr.length - 1)) * (x1 - x0);
+                    const y = y1 - ((v - minV) / span) * (y1 - y0);
+                    pts.push(`${pts.length === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
+                });
+                if (pts.length < 2) return;
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('d', pts.join(' '));
+                p.setAttribute('fill', 'none');
+                p.setAttribute('stroke', color);
+                p.setAttribute('stroke-width', '2.2');
+                p.setAttribute('stroke-linecap', 'round');
+                if (dashed) p.setAttribute('stroke-dasharray', '4 3');
+                svg.appendChild(p);
+            }
+            addPath(seriesB, colorB, true);
+            addPath(seriesA, colorA, false);
+        }
+
+        function _renderBarSvg(svgId, series, color) {
+            const svg = document.getElementById(svgId);
+            if (!svg) return;
+            svg.textContent = '';
+            const vals = series.map(v => (v === null || v === undefined || isNaN(v)) ? 0 : Number(v));
+            const maxV = Math.max(0.1, ...vals);
+            const x0 = 42, x1 = 412, y0 = 12, y1 = 104;
+            [0, 0.5, 1].forEach(f => {
+                const y = y0 + f * (y1 - y0);
+                const v = maxV * (1 - f);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x0); line.setAttribute('y1', y);
+                line.setAttribute('x2', x1); line.setAttribute('y2', y);
+                line.setAttribute('stroke', '#e2e8f0'); line.setAttribute('stroke-dasharray', '3 3');
+                svg.appendChild(line);
+                const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                lbl.setAttribute('x', x0 - 5); lbl.setAttribute('y', y + 4);
+                lbl.setAttribute('text-anchor', 'end'); lbl.setAttribute('font-size', '10');
+                lbl.setAttribute('font-weight', '700'); lbl.setAttribute('fill', '#64748b');
+                lbl.textContent = v.toFixed(2);
+                svg.appendChild(lbl);
+            });
+            if (!vals.length) return;
+            const stepW = (x1 - x0) / vals.length;
+            const barW = Math.max(1.5, stepW * 0.75);
+            vals.forEach((v, idx) => {
+                const h = (v / maxV) * (y1 - y0);
+                if (h <= 0) return;
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('x', (x0 + idx * stepW).toFixed(1));
+                rect.setAttribute('y', (y1 - h).toFixed(1));
+                rect.setAttribute('width', barW.toFixed(1));
+                rect.setAttribute('height', h.toFixed(1));
+                rect.setAttribute('fill', color);
+                rect.setAttribute('rx', '1');
+                svg.appendChild(rect);
+            });
+        }
+
+        function _renderModalSensors(d) {
+            const grid = document.getElementById('eco-modal-sensors');
+            const badge = document.getElementById('eco-modal-live-badge');
+            if (!grid) return;
+            grid.textContent = '';
+            if (badge) {
+                badge.textContent = (d && d.online) ? '● LIVE' : '● OFFLINE';
+                badge.style.background = (d && d.online) ? '#dcfce7' : '#fee2e2';
+                badge.style.color = (d && d.online) ? '#166534' : '#991b1b';
+            }
+            if (!d || !d.online) return;
+            const cards = [
+                ['Outside', d.outdoor_temp !== null ? `${d.outdoor_temp.toFixed(1)}°F` : '--', `Feels ${d.feels_like !== null ? d.feels_like.toFixed(1) : '--'}°F`],
+                ['Dew Point', d.dew_point !== null ? `${d.dew_point.toFixed(1)}°F` : '--', `Humidity ${d.outdoor_humidity || '--'}`],
+                ['Inside', d.indoor_temp !== null ? `${d.indoor_temp.toFixed(1)}°F` : '--', `Humidity ${d.indoor_humidity || '--'}`],
+                ['Wind', d.wind_speed !== null ? `${d.wind_speed.toFixed(1)} mph ${d.wind_dir_cardinal || ''}` : '--', `Gust ${d.wind_gust !== null ? d.wind_gust.toFixed(1) : '--'} mph`],
+                ['Pressure', d.pressure_rel || '--', `Daily Max Gust ${d.wind_max_daily !== null ? d.wind_max_daily.toFixed(1) : '--'} mph`],
+                ['Solar / UV', d.solar_rad || '--', `UV Index ${d.uv_index !== null ? d.uv_index : '--'}`],
+                ['Rain Today', d.rain_daily_text || '0.00 in', `Rate ${d.rain_rate_text || '0.00 in/Hr'}`],
+                ['Wildfire Risk', (d.burn_ban && d.burn_ban.risk_level) || '--', (d.burn_ban && d.burn_ban.active) ? 'Crawford Burn Ban' : 'No County Burn Ban']
+            ];
+            cards.forEach(([k, v, sub]) => {
+                const el = document.createElement('div');
+                el.style.cssText = 'background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;';
+                const t = document.createElement('div');
+                t.style.cssText = 'font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #64748b;';
+                t.textContent = k;
+                const val = document.createElement('div');
+                val.style.cssText = 'font-size: 1.25rem; font-weight: 900; color: #0f172a; margin-top: 2px;';
+                val.textContent = v;
+                const s = document.createElement('div');
+                s.style.cssText = 'font-size: 0.78rem; font-weight: 600; color: #475569; margin-top: 2px;';
+                s.textContent = sub;
+                el.appendChild(t); el.appendChild(val); el.appendChild(s);
+                grid.appendChild(el);
+            });
+        }
+
+        async function loadEcowittModal(rangeKey) {
+            currentEcowittModalRange = rangeKey || '24h';
+            document.querySelectorAll('.eco-range-btn').forEach(btn => {
+                const active = btn.getAttribute('data-range') === currentEcowittModalRange;
+                btn.style.background = active ? '#1a73e8' : '#f8fafc';
+                btn.style.color = active ? '#ffffff' : '#334155';
+            });
+            _renderModalSensors(lastEcowittData);
+            try {
+                const res = await fetch(`/api/ecowitt/history?range=${encodeURIComponent(currentEcowittModalRange)}&t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                const samples = data.samples || [];
+                const sum = data.summary || {};
+
+                _renderDualLineSvg('eco-chart-temp', samples.map(s => s.outdoor_temp), samples.map(s => s.dew_point), '#ea580c', '#0ea5e9', 1);
+                _renderDualLineSvg('eco-chart-wind', samples.map(s => s.wind_speed), samples.map(s => s.wind_gust), '#0284c7', '#f59e0b', 1);
+                _renderDualLineSvg('eco-chart-press', samples.map(s => s.pressure_rel), [], '#6366f1', '#6366f1', 2);
+                _renderBarSvg('eco-chart-rain', samples.map(s => s.rain_daily), '#0ea5e9');
+
+                const tm = document.getElementById('eco-chart-temp-meta');
+                if (tm) tm.textContent = (sum.min_outdoor_temp !== null && sum.max_outdoor_temp !== null) ? `Low ${sum.min_outdoor_temp}° • High ${sum.max_outdoor_temp}°` : '';
+                const wm = document.getElementById('eco-chart-wind-meta');
+                if (wm) wm.textContent = (sum.max_wind_gust !== null) ? `Avg ${sum.avg_wind_speed} • Peak Gust ${sum.max_wind_gust} mph` : '';
+                const pm = document.getElementById('eco-chart-press-meta');
+                if (pm) pm.textContent = (sum.min_pressure !== null && sum.max_pressure !== null) ? `${sum.min_pressure}–${sum.max_pressure} inHg` : '';
+                const rm = document.getElementById('eco-chart-rain-meta');
+                if (rm) rm.textContent = (sum.max_rain_daily !== null) ? `Peak Daily ${sum.max_rain_daily} in` : '';
+
+                const evEl = document.getElementById('eco-modal-events');
+                if (evEl) {
+                    evEl.textContent = '';
+                    const events = data.events || [];
+                    if (!events.length) {
+                        const empty = document.createElement('div');
+                        empty.style.color = '#64748b';
+                        empty.textContent = 'No notable weather events recorded in this period.';
+                        evEl.appendChild(empty);
+                    } else {
+                        events.forEach(ev => {
+                            const row = document.createElement('div');
+                            const dt = new Date(ev.ts * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+                            row.textContent = `${dt} — ${ev.title}${ev.details ? ' (' + ev.details + ')' : ''}`;
+                            evEl.appendChild(row);
+                        });
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to load Ecowitt modal history', e);
+            }
+        }
 
         let todoConfigKids = [];
 
