@@ -1171,22 +1171,23 @@
                                 </div>
                                 <svg id="eco-temp-sparkline" viewBox="0 0 320 76" preserveAspectRatio="none" style="width: 100%; height: 74px; display: block;">
                                     <defs>
-                                        <linearGradient id="ecoTempFill" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stop-color="#f97316" stop-opacity="0.32"/>
-                                            <stop offset="100%" stop-color="#f97316" stop-opacity="0.02"/>
+                                        <linearGradient id="ecoTempFill" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="66">
+                                            <stop offset="0%" stop-color="#f97316" stop-opacity="0.95"/>
+                                            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.95"/>
                                         </linearGradient>
                                     </defs>
+                                    <!-- Solid colorized area underneath line -->
+                                    <path id="eco-temp-area" d="" fill="url(#ecoTempFill)"/>
                                     <!-- Horizontal reference lines -->
-                                    <line x1="34" y1="10" x2="316" y2="10" stroke="rgba(15,23,42,0.12)" stroke-width="1" stroke-dasharray="3 3"/>
-                                    <line x1="34" y1="38" x2="316" y2="38" stroke="rgba(15,23,42,0.10)" stroke-width="1" stroke-dasharray="3 3"/>
-                                    <line x1="34" y1="66" x2="316" y2="66" stroke="rgba(15,23,42,0.12)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="34" y1="10" x2="316" y2="10" stroke="rgba(15,23,42,0.16)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="34" y1="38" x2="316" y2="38" stroke="rgba(15,23,42,0.14)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="34" y1="66" x2="316" y2="66" stroke="rgba(15,23,42,0.16)" stroke-width="1" stroke-dasharray="3 3"/>
                                     <!-- Left-edge temperature markers -->
                                     <text id="eco-temp-lbl-hi" x="30" y="13" text-anchor="end" font-size="10" font-weight="800" fill="#475569">--°</text>
                                     <text id="eco-temp-lbl-mid" x="30" y="41" text-anchor="end" font-size="10" font-weight="700" fill="#64748b">--°</text>
                                     <text id="eco-temp-lbl-lo" x="30" y="69" text-anchor="end" font-size="10" font-weight="800" fill="#475569">--°</text>
-                                    <path id="eco-temp-area" d="" fill="url(#ecoTempFill)"/>
-                                    <path id="eco-temp-line" d="" fill="none" stroke="#ea580c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <circle id="eco-temp-dot" cx="0" cy="0" r="3.5" fill="#ea580c" stroke="#ffffff" stroke-width="1.5" style="display: none;"/>
+                                    <path id="eco-temp-line" d="" fill="none" stroke="rgba(15,23,42,0.78)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <circle id="eco-temp-dot" cx="0" cy="0" r="3.5" fill="#0f172a" stroke="#ffffff" stroke-width="1.5" style="display: none;"/>
                                 </svg>
                             </div>
                         </div>
@@ -4488,6 +4489,45 @@
                 if (lblHi) lblHi.textContent = `${Math.round(maxT)}°`;
                 if (lblMid) lblMid.textContent = `${Math.round((maxT + minT) / 2)}°`;
                 if (lblLo) lblLo.textContent = `${Math.round(minT)}°`;
+
+                function _tempToColor(t) {
+                    const stops = [
+                        [20, [30, 58, 138]],    // Dark Blue (#1e3a8a)
+                        [32, [56, 189, 248]],   // Ice Blue (#38bdf8)
+                        [60, [255, 255, 255]],  // Mild White (#ffffff)
+                        [78, [249, 115, 22]],   // Warm Orange (#f97316)
+                        [95, [239, 68, 68]]     // Bright Red (#ef4444)
+                    ];
+                    if (t <= stops[0][0]) return `rgb(${stops[0][1].join(',')})`;
+                    if (t >= stops[stops.length - 1][0]) return `rgb(${stops[stops.length - 1][1].join(',')})`;
+                    for (let i = 0; i < stops.length - 1; i++) {
+                        const [t0, c0] = stops[i];
+                        const [t1, c1] = stops[i + 1];
+                        if (t >= t0 && t <= t1) {
+                            const f = (t - t0) / (t1 - t0);
+                            const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+                            const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+                            const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+                            return `rgb(${r},${g},${b})`;
+                        }
+                    }
+                    return 'rgb(255,255,255)';
+                }
+
+                const gradEl = document.getElementById('ecoTempFill');
+                if (gradEl) {
+                    gradEl.textContent = '';
+                    const numStops = 10;
+                    for (let i = 0; i <= numStops; i++) {
+                        const pct = i / numStops;
+                        const tAtStop = maxT - pct * (maxT - minT);
+                        const stop = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+                        stop.setAttribute('offset', `${(pct * 100).toFixed(0)}%`);
+                        stop.setAttribute('stop-color', _tempToColor(tAtStop));
+                        stop.setAttribute('stop-opacity', '0.95');
+                        gradEl.appendChild(stop);
+                    }
+                }
 
                 const pts = samples.map((s, idx) => {
                     const x = xStart + (idx / (samples.length - 1)) * (xEnd - xStart);
