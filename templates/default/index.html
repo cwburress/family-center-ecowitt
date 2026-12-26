@@ -1146,12 +1146,19 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div id="eco-rain-box" style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px;">
-                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                                            <div style="font-size: clamp(0.6rem, 2.2cqw, 0.75rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Rain Gauge</div>
-                                            <div id="eco-rain-daily" style="font-size: clamp(1.15rem, 5.5cqw, 1.75rem); font-weight: 900; color: #0f172a; line-height: 1;">--"</div>
+                                    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                                        <div id="eco-rain-box" style="min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 4px;">
+                                                <div style="font-size: clamp(0.6rem, 2.2cqw, 0.74rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Rain</div>
+                                                <div id="eco-rain-rate" style="font-size: clamp(0.6rem, 2.1cqw, 0.74rem); font-weight: 700; color: #475569;">-- in/hr</div>
+                                            </div>
+                                            <div id="eco-rain-daily" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.2rem, 5.6cqw, 1.85rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-rain-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 2px; margin-top: 0.14em;">in</span></div>
                                         </div>
-                                        <div id="eco-rain-rate" style="font-size: clamp(0.64rem, 2.3cqw, 0.8rem); font-weight: 700; color: #334155; text-align: right;">-- in/hr</div>
+                                        <div id="eco-burn-box" style="min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px;">
+                                            <div style="font-size: clamp(0.6rem, 2.2cqw, 0.74rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Burn</div>
+                                            <div id="eco-burn-status" style="font-size: clamp(0.9rem, 3.8cqw, 1.25rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--</div>
+                                            <div id="eco-burn-reason" style="font-size: clamp(0.58rem, 2cqw, 0.72rem); font-weight: 700; color: #475569; line-height: 1.1;">--</div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -4271,8 +4278,11 @@
                 const windArcEl = document.getElementById('eco-wind-arc');
                 const gustEl = document.getElementById('eco-gust');
                 const rainRateEl = document.getElementById('eco-rain-rate');
-                const rainDailyEl = document.getElementById('eco-rain-daily');
+                const rainValEl = document.getElementById('eco-rain-val');
                 const rainBox = document.getElementById('eco-rain-box');
+                const burnBox = document.getElementById('eco-burn-box');
+                const burnStatusEl = document.getElementById('eco-burn-status');
+                const burnReasonEl = document.getElementById('eco-burn-reason');
 
                 if (!d || !d.online) {
                     if (dot) { dot.textContent = '● OFFLINE'; dot.style.color = '#dc2626'; }
@@ -4324,9 +4334,9 @@
                         : '';
                     gustEl.textContent = `Gust ${gst}${pk} mph`;
                 }
-                if (rainDailyEl) {
+                if (rainValEl) {
                     const rd = (d.rain_daily !== null && d.rain_daily !== undefined) ? d.rain_daily.toFixed(2) : '--';
-                    rainDailyEl.textContent = `${rd}"`;
+                    rainValEl.textContent = rd;
                 }
                 if (rainRateEl) {
                     const rr = (d.rain_rate !== null && d.rain_rate !== undefined) ? d.rain_rate.toFixed(2) : '--';
@@ -4334,6 +4344,30 @@
                 }
                 if (rainBox) {
                     rainBox.style.background = d.is_raining ? 'rgba(224,242,254,0.85)' : 'rgba(255,255,255,0.52)';
+                }
+                if (burnStatusEl && burnReasonEl && burnBox) {
+                    const rh = d.outdoor_humidity ? parseFloat(String(d.outdoor_humidity).replace('%', '')) : null;
+                    const gst = (d.wind_gust !== null && d.wind_gust !== undefined) ? d.wind_gust : 0;
+                    const wnd = (spd !== null) ? spd : 0;
+                    let doNotBurn = false;
+                    let reason = '';
+                    if (wnd >= 12 || gst >= 18) {
+                        doNotBurn = true;
+                        reason = `Windy (Gust ${gst.toFixed(0)} mph)`;
+                    } else if (rh !== null && !isNaN(rh) && rh <= 20) {
+                        doNotBurn = true;
+                        reason = `Very Dry (${rh.toFixed(0)}% RH)`;
+                    } else if (rh !== null && !isNaN(rh) && rh <= 30 && (wnd >= 8 || gst >= 12)) {
+                        doNotBurn = true;
+                        reason = `Dry & Breezy (${rh.toFixed(0)}% RH)`;
+                    } else {
+                        const rhTxt = (rh !== null && !isNaN(rh)) ? `${rh.toFixed(0)}% RH` : '--% RH';
+                        reason = `${wnd.toFixed(0)} mph • ${rhTxt}`;
+                    }
+                    burnStatusEl.textContent = doNotBurn ? 'DO NOT BURN' : 'OKAY TO BURN';
+                    burnStatusEl.style.color = doNotBurn ? '#dc2626' : '#15803d';
+                    burnReasonEl.textContent = reason;
+                    burnBox.style.background = doNotBurn ? 'rgba(254,226,226,0.75)' : 'rgba(220,252,231,0.65)';
                 }
             } catch (e) {
                 console.error('Ecowitt live fetch failed', e);
