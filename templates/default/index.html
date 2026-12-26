@@ -1134,11 +1134,9 @@
                                             <div id="eco-in-temp" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.25rem, 6cqw, 1.95rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-in-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 1px; margin-top: 0.12em;">°F</span></div>
                                         </div>
                                         <div style="min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 5px 8px; display: flex; flex-direction: column; justify-content: center;">
-                                            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 4px;">
-                                                <div style="font-size: clamp(0.6rem, 2.2cqw, 0.74rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Pressure</div>
-                                                <div id="eco-pressure-trend" style="font-size: clamp(0.62rem, 2.2cqw, 0.76rem); font-weight: 700; color: #475569;"></div>
-                                            </div>
+                                            <div style="font-size: clamp(0.6rem, 2.2cqw, 0.74rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Pressure</div>
                                             <div id="eco-pressure" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.15rem, 5.4cqw, 1.75rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-pressure-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 2px; margin-top: 0.14em;">inHg</span></div>
+                                            <div id="eco-pressure-trend" style="font-size: clamp(0.75rem, 2.8cqw, 0.95rem); font-weight: 800; color: #334155; line-height: 1.1; margin-top: 2px;"></div>
                                         </div>
                                     </div>
                                     <div id="eco-rain-box" style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 4px 10px; display: flex; flex-direction: column; justify-content: center;">
@@ -4291,8 +4289,7 @@
                 }
                 if (pressureTrendEl) {
                     const trend = lastEcowittSummary && lastEcowittSummary.pressure_trend;
-                    const arrow = trend === 'Rising' ? '↗' : (trend === 'Falling' ? '↘' : (trend === 'Steady' ? '→' : ''));
-                    pressureTrendEl.textContent = trend ? `${arrow} ${trend}` : '';
+                    pressureTrendEl.textContent = trend === 'Rising' ? '↗' : (trend === 'Falling' ? '↘' : (trend === 'Steady' ? '→' : ''));
                 }
 
                 const spd = (d.wind_speed !== null && d.wind_speed !== undefined) ? d.wind_speed : null;
