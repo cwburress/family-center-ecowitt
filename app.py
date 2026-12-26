@@ -122,11 +122,13 @@ def load_bg_settings():
                     settings["auto_update_enabled"] = True
                 if "burn_cooldown_minutes" not in settings:
                     settings["burn_cooldown_minutes"] = 15
+                if "burn_wind_mph" not in settings:
+                    settings["burn_wind_mph"] = 8
                 return settings
         except Exception:
             pass
     default_coords = f"{HOME_LAT}, {HOME_LON}" if (HOME_LAT != '0.0' or HOME_LON != '0.0') else ""
-    return {"rotate": False, "interval": 300, "selected": ["background.jpg"], "enable_radar": True, "test_radar": False, "enable_location_resolver": True, "enable_clothing": True, "radar_coords": default_coords, "radar_loop": True, "radar_filter_mode": "clean", "radar_reset_interval": 10, "schedule_reset_interval": 15, "panel_opacity": 35, "screensaver_enabled": True, "screensaver_folder": "Family", "screensaver_idle_minutes": 5, "screensaver_slide_seconds": 15, "monitor_sleep_enabled": True, "monitor_off_time": "22:00", "monitor_on_time": "06:00", "monitor_idle_minutes": 5, "auto_update_enabled": True, "burn_cooldown_minutes": 15}
+    return {"rotate": False, "interval": 300, "selected": ["background.jpg"], "enable_radar": True, "test_radar": False, "enable_location_resolver": True, "enable_clothing": True, "radar_coords": default_coords, "radar_loop": True, "radar_filter_mode": "clean", "radar_reset_interval": 10, "schedule_reset_interval": 15, "panel_opacity": 35, "screensaver_enabled": True, "screensaver_folder": "Family", "screensaver_idle_minutes": 5, "screensaver_slide_seconds": 15, "monitor_sleep_enabled": True, "monitor_off_time": "22:00", "monitor_on_time": "06:00", "monitor_idle_minutes": 5, "auto_update_enabled": True, "burn_cooldown_minutes": 15, "burn_wind_mph": 8}
 
 def save_bg_settings(new_settings):
     settings = load_bg_settings()
@@ -1045,9 +1047,14 @@ def ecowitt_poll_loop():
         if ECOWITT_CACHE.get("online"):
             spd = ECOWITT_CACHE.get("wind_speed") or 0.0
             gst = ECOWITT_CACHE.get("wind_gust") or 0.0
-            if spd >= 8.0 or gst >= 8.0:
+            cfg = load_bg_settings()
+            try:
+                wind_limit = max(1.0, float(cfg.get("burn_wind_mph", 8)))
+            except (TypeError, ValueError):
+                wind_limit = 8.0
+            if spd >= wind_limit or gst >= wind_limit:
                 try:
-                    cooldown_mins = max(0, int(load_bg_settings().get("burn_cooldown_minutes", 15)))
+                    cooldown_mins = max(0, int(cfg.get("burn_cooldown_minutes", 15)))
                 except (TypeError, ValueError):
                     cooldown_mins = 15
                 if cooldown_mins > 0:
@@ -2060,6 +2067,10 @@ def api_ecowitt_live():
     payload = dict(ECOWITT_CACHE)
     payload["burn_ban"] = BURN_BAN_CACHE
     payload["burn_wind_cooldown_sec"] = max(0, int(round(BURN_WIND_COOLDOWN_UNTIL - time.time())))
+    try:
+        payload["burn_wind_mph"] = max(1, int(load_bg_settings().get("burn_wind_mph", 8)))
+    except (TypeError, ValueError):
+        payload["burn_wind_mph"] = 8
     return jsonify(payload)
 
 

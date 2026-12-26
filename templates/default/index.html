@@ -1630,8 +1630,18 @@
                     <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.05);">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <div>
+                                <strong style="color: #3c4043; font-size: 1.05rem;">Burn Wind Limit</strong>
+                                <div style="font-size: 0.85rem; color: #70757a; margin-top: 2px;">Trigger DON'T BURN when wind or gust reaches this speed</div>
+                            </div>
+                            <span id="burn-wind-val" style="font-size: 1rem; font-weight: 700; color: #1a73e8; min-width: 55px; text-align: right;">8 mph</span>
+                        </div>
+                        <input type="range" id="burn-wind-slider" min="4" max="25" value="8" step="1" oninput="applyBurnWindLabel(this.value)" onchange="saveConfig()" style="width: 100%; margin-top: 6px; accent-color: #1a73e8; cursor: pointer;">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.05);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
                                 <strong style="color: #3c4043; font-size: 1.05rem;">Burn Wind Cooldown</strong>
-                                <div style="font-size: 0.85rem; color: #70757a; margin-top: 2px;">Hold DON'T BURN after wind hits 8 mph</div>
+                                <div style="font-size: 0.85rem; color: #70757a; margin-top: 2px;">Hold DON'T BURN after wind hits the limit</div>
                             </div>
                             <span id="burn-cooldown-val" style="font-size: 1rem; font-weight: 700; color: #1a73e8; min-width: 55px; text-align: right;">15 min</span>
                         </div>
@@ -1916,12 +1926,18 @@
     </div>
 
     <script>
-        let bgConfig = { rotate: false, interval: 300, selected: [], available: [], enable_radar: true, test_radar: false, radar_loop: true, radar_filter_mode: 'clean', radar_reset_interval: 10, schedule_reset_interval: 15, panel_opacity: 35, burn_cooldown_minutes: 15, screensaver_enabled: true, screensaver_folder: 'Family', screensaver_idle_minutes: 5, screensaver_slide_seconds: 15, monitor_sleep_enabled: true, monitor_off_time: '22:00', monitor_on_time: '06:00', monitor_idle_minutes: 5, auto_update_enabled: true };
+        let bgConfig = { rotate: false, interval: 300, selected: [], available: [], enable_radar: true, test_radar: false, radar_loop: true, radar_filter_mode: 'clean', radar_reset_interval: 10, schedule_reset_interval: 15, panel_opacity: 35, burn_cooldown_minutes: 15, burn_wind_mph: 8, screensaver_enabled: true, screensaver_folder: 'Family', screensaver_idle_minutes: 5, screensaver_slide_seconds: 15, monitor_sleep_enabled: true, monitor_off_time: '22:00', monitor_on_time: '06:00', monitor_idle_minutes: 5, auto_update_enabled: true };
         let currentBgIndex = 0;
         let bgRotationInterval = null;
         let currentRadarLat = {{ radar_lat | default(home_lat) | default(0.0) }};
         let currentRadarLon = {{ radar_lon | default(home_lon) | default(0.0) }};
         let radarTargetMarker = null;
+
+        function applyBurnWindLabel(val) {
+            const mph = parseInt(val, 10) || 8;
+            const labelEl = document.getElementById('burn-wind-val');
+            if (labelEl) labelEl.innerText = `${mph} mph`;
+        }
 
         function applyBurnCooldownLabel(val) {
             const mins = parseInt(val, 10);
@@ -1953,6 +1969,7 @@
                 if (bgConfig.schedule_reset_interval === undefined) bgConfig.schedule_reset_interval = 15;
                 if (bgConfig.panel_opacity === undefined) bgConfig.panel_opacity = 35;
                 if (bgConfig.burn_cooldown_minutes === undefined) bgConfig.burn_cooldown_minutes = 15;
+                if (bgConfig.burn_wind_mph === undefined) bgConfig.burn_wind_mph = 8;
                 if (bgConfig.screensaver_enabled === undefined) bgConfig.screensaver_enabled = true;
                 if (bgConfig.screensaver_folder === undefined) bgConfig.screensaver_folder = 'Family';
                 if (bgConfig.screensaver_idle_minutes === undefined) bgConfig.screensaver_idle_minutes = 5;
@@ -1984,6 +2001,9 @@
                 const burnSlider = document.getElementById('burn-cooldown-slider');
                 if (burnSlider) burnSlider.value = bgConfig.burn_cooldown_minutes;
                 applyBurnCooldownLabel(bgConfig.burn_cooldown_minutes);
+                const burnWindSlider = document.getElementById('burn-wind-slider');
+                if (burnWindSlider) burnWindSlider.value = bgConfig.burn_wind_mph;
+                applyBurnWindLabel(bgConfig.burn_wind_mph);
 
                 const ssToggle = document.getElementById('screensaver-enabled-toggle');
                 if (ssToggle) ssToggle.checked = Boolean(bgConfig.screensaver_enabled);
@@ -2040,6 +2060,9 @@
             const burnSliderEl = document.getElementById('burn-cooldown-slider');
             const burnVal = burnSliderEl ? parseInt(burnSliderEl.value, 10) : 15;
             bgConfig.burn_cooldown_minutes = isNaN(burnVal) ? 15 : burnVal;
+            const burnWindEl = document.getElementById('burn-wind-slider');
+            const burnWindVal = burnWindEl ? parseInt(burnWindEl.value, 10) : 8;
+            bgConfig.burn_wind_mph = isNaN(burnWindVal) ? 8 : burnWindVal;
             const ssToggle = document.getElementById('screensaver-enabled-toggle');
             bgConfig.screensaver_enabled = ssToggle ? ssToggle.checked : true;
             const ssFolder = document.getElementById('screensaver-folder');
@@ -2078,6 +2101,7 @@
                         schedule_reset_interval: bgConfig.schedule_reset_interval,
                         panel_opacity: bgConfig.panel_opacity,
                         burn_cooldown_minutes: bgConfig.burn_cooldown_minutes,
+                        burn_wind_mph: bgConfig.burn_wind_mph,
                         screensaver_enabled: bgConfig.screensaver_enabled,
                         screensaver_folder: bgConfig.screensaver_folder,
                         screensaver_idle_minutes: bgConfig.screensaver_idle_minutes,
@@ -4372,6 +4396,7 @@
                 if (burnStatusEl && burnReasonEl && burnBox) {
                     const countyBan = Boolean(d.burn_ban && d.burn_ban.active);
                     const cooldownSec = Number(d.burn_wind_cooldown_sec || 0);
+                    const windLimit = Number(d.burn_wind_mph || (bgConfig && bgConfig.burn_wind_mph) || 8);
                     const rh = d.outdoor_humidity ? parseFloat(String(d.outdoor_humidity).replace('%', '')) : null;
                     const gst = (d.wind_gust !== null && d.wind_gust !== undefined) ? d.wind_gust : 0;
                     const wnd = (spd !== null) ? spd : 0;
@@ -4383,16 +4408,16 @@
                         burnReasonEl.textContent = 'Crawford County';
                         burnBox.style.background = 'rgba(254,226,226,0.85)';
                     } else {
-                        if (cooldownSec > 0 || wnd >= 8 || gst >= 8) {
+                        if (cooldownSec > 0 || wnd >= windLimit || gst >= windLimit) {
                             doNotBurn = true;
                             const mins = Math.floor(cooldownSec / 60);
                             const secs = cooldownSec % 60;
-                            const timerTxt = cooldownSec > 0 ? `${mins}m ${String(secs).padStart(2, '0')}s` : '15m 00s';
-                            reason = `Wind ≥8 mph • ${timerTxt}`;
+                            const timerTxt = cooldownSec > 0 ? `${mins}m ${String(secs).padStart(2, '0')}s` : `${bgConfig.burn_cooldown_minutes || 15}m 00s`;
+                            reason = `Wind ≥${windLimit} mph • ${timerTxt}`;
                         } else if (rh !== null && !isNaN(rh) && rh <= 20) {
                             doNotBurn = true;
                             reason = `Very Dry (${rh.toFixed(0)}% RH)`;
-                        } else if (rh !== null && !isNaN(rh) && rh <= 30 && (wnd >= 6 || gst >= 8)) {
+                        } else if (rh !== null && !isNaN(rh) && rh <= 30 && (wnd >= Math.max(4, windLimit - 2) || gst >= windLimit)) {
                             doNotBurn = true;
                             reason = `Dry & Breezy (${rh.toFixed(0)}% RH)`;
                         } else {
