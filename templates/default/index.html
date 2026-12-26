@@ -1114,27 +1114,28 @@
                                 </div>
 
                                 <!-- Right: Stacked Large Metric Cards -->
-                                <div style="display: flex; flex-direction: column; gap: 6px; min-height: 0;">
-                                    <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center;">
-                                        <div style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Outside</div>
-                                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-                                            <div id="eco-out-temp" style="font-size: clamp(1.3rem, 7cqw, 2.2rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--°</div>
-                                            <div id="eco-feels" style="font-size: clamp(0.7rem, 2.7cqw, 0.9rem); font-weight: 700; color: #334155;">Feels --° • Dew --°</div>
-                                        </div>
+                                <div style="display: flex; flex-direction: column; gap: 5px; min-height: 0;">
+                                    <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                                        <div style="font-size: clamp(0.62rem, 2.3cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Outside</div>
+                                        <div id="eco-out-temp" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.25rem, 6.2cqw, 2.0rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-out-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 1px; margin-top: 0.12em;">°F</span></div>
                                     </div>
-                                    <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center;">
-                                        <div style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Inside &amp; Pressure</div>
-                                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-                                            <div id="eco-in-temp" style="font-size: clamp(1.3rem, 7cqw, 2.2rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--°</div>
-                                            <div id="eco-in-hum" style="font-size: clamp(0.7rem, 2.7cqw, 0.9rem); font-weight: 700; color: #334155;">--% • -- inHg</div>
-                                        </div>
+                                    <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                                        <div style="font-size: clamp(0.62rem, 2.3cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Feels Like</div>
+                                        <div id="eco-feels" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.25rem, 6.2cqw, 2.0rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-feels-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 1px; margin-top: 0.12em;">°F</span></div>
                                     </div>
-                                    <div id="eco-rain-box" style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; justify-content: center;">
-                                        <div style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Rain Gauge</div>
-                                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
-                                            <div id="eco-rain-daily" style="font-size: clamp(1.25rem, 6.5cqw, 2.05rem); font-weight: 900; color: #0f172a; line-height: 1.05;">--"</div>
-                                            <div id="eco-rain-rate" style="font-size: clamp(0.7rem, 2.7cqw, 0.9rem); font-weight: 700; color: #334155;">-- in/hr</div>
+                                    <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 4px 10px; display: flex; flex-direction: column; justify-content: center;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                                            <div style="font-size: clamp(0.6rem, 2.2cqw, 0.75rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Inside</div>
+                                            <div id="eco-in-temp" style="display: inline-flex; align-items: flex-start; font-size: clamp(1.2rem, 5.8cqw, 1.85rem); font-weight: 900; color: #0f172a; line-height: 1;"><span id="eco-in-val">--</span><span style="font-size: 0.45em; font-weight: 800; margin-left: 1px; margin-top: 0.12em;">°F</span></div>
                                         </div>
+                                        <div id="eco-in-hum" style="font-size: clamp(0.64rem, 2.3cqw, 0.8rem); font-weight: 700; color: #334155; text-align: right;">--% • -- inHg</div>
+                                    </div>
+                                    <div id="eco-rain-box" style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 4px 10px; display: flex; flex-direction: column; justify-content: center;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                                            <div style="font-size: clamp(0.6rem, 2.2cqw, 0.75rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Rain Gauge</div>
+                                            <div id="eco-rain-daily" style="font-size: clamp(1.15rem, 5.5cqw, 1.75rem); font-weight: 900; color: #0f172a; line-height: 1;">--"</div>
+                                        </div>
+                                        <div id="eco-rain-rate" style="font-size: clamp(0.64rem, 2.3cqw, 0.8rem); font-weight: 700; color: #334155; text-align: right;">-- in/hr</div>
                                     </div>
                                 </div>
                             </div>
@@ -4241,11 +4242,11 @@
                 const d = await res.json();
                 lastEcowittData = d;
                 const dot = document.getElementById('eco-status-dot');
-                const outEl = document.getElementById('eco-out-temp');
-                const feelsEl = document.getElementById('eco-feels');
+                const outValEl = document.getElementById('eco-out-val');
+                const feelsValEl = document.getElementById('eco-feels-val');
                 const comfortEl = document.getElementById('eco-comfort-label');
                 const dewValEl = document.getElementById('eco-dew-val');
-                const inEl = document.getElementById('eco-in-temp');
+                const inValEl = document.getElementById('eco-in-val');
                 const inHumEl = document.getElementById('eco-in-hum');
                 const windNumEl = document.getElementById('eco-wind-num');
                 const windUnitEl = document.getElementById('eco-wind-unit');
@@ -4261,18 +4262,15 @@
                 }
                 if (dot) { dot.textContent = '● LIVE'; dot.style.color = '#16a34a'; }
                 const u = d.temp_unit || 'F';
-                if (outEl && d.outdoor_temp !== null && d.outdoor_temp !== undefined) outEl.textContent = `${d.outdoor_temp.toFixed(1)}°${u}`;
-                if (feelsEl) {
-                    const fl = (d.feels_like !== null && d.feels_like !== undefined) ? `${d.feels_like.toFixed(1)}°` : '--°';
-                    feelsEl.textContent = `Feels ${fl}`;
-                }
+                if (outValEl && d.outdoor_temp !== null && d.outdoor_temp !== undefined) outValEl.textContent = d.outdoor_temp.toFixed(1);
+                if (feelsValEl && d.feels_like !== null && d.feels_like !== undefined) feelsValEl.textContent = d.feels_like.toFixed(1);
                 if (d.dew_point !== null && d.dew_point !== undefined) {
                     const dp = d.dew_point;
                     const label = dp >= 70 ? 'Oppressive' : (dp >= 65 ? 'Muggy' : (dp >= 60 ? 'Slightly Humid' : (dp >= 50 ? 'Comfortable' : 'Dry')));
                     if (comfortEl) comfortEl.textContent = label;
                     if (dewValEl) dewValEl.textContent = `Dew ${dp.toFixed(1)}°`;
                 }
-                if (inEl && d.indoor_temp !== null && d.indoor_temp !== undefined) inEl.textContent = `${d.indoor_temp.toFixed(1)}°${d.indoor_unit || u}`;
+                if (inValEl && d.indoor_temp !== null && d.indoor_temp !== undefined) inValEl.textContent = d.indoor_temp.toFixed(1);
                 if (inHumEl) {
                     const trend = lastEcowittSummary && lastEcowittSummary.pressure_trend;
                     const arrow = trend === 'Rising' ? ' ↗' : (trend === 'Falling' ? ' ↘' : (trend === 'Steady' ? ' →' : ''));
