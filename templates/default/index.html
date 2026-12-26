@@ -1627,6 +1627,16 @@
                         </div>
                         <input type="range" id="panel-opacity-slider" min="10" max="100" value="35" step="1" oninput="applyPanelOpacity(this.value)" onchange="saveConfig()" style="width: 100%; margin-top: 6px; accent-color: #1a73e8; cursor: pointer;">
                     </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.05);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <strong style="color: #3c4043; font-size: 1.05rem;">Burn Wind Cooldown</strong>
+                                <div style="font-size: 0.85rem; color: #70757a; margin-top: 2px;">Hold DON'T BURN after wind hits 8 mph</div>
+                            </div>
+                            <span id="burn-cooldown-val" style="font-size: 1rem; font-weight: 700; color: #1a73e8; min-width: 55px; text-align: right;">15 min</span>
+                        </div>
+                        <input type="range" id="burn-cooldown-slider" min="0" max="60" value="15" step="5" oninput="applyBurnCooldownLabel(this.value)" onchange="saveConfig()" style="width: 100%; margin-top: 6px; accent-color: #1a73e8; cursor: pointer;">
+                    </div>
                     <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.05);">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <div>
@@ -1906,12 +1916,18 @@
     </div>
 
     <script>
-        let bgConfig = { rotate: false, interval: 300, selected: [], available: [], enable_radar: true, test_radar: false, radar_loop: true, radar_filter_mode: 'clean', radar_reset_interval: 10, schedule_reset_interval: 15, panel_opacity: 35, screensaver_enabled: true, screensaver_folder: 'Family', screensaver_idle_minutes: 5, screensaver_slide_seconds: 15, monitor_sleep_enabled: true, monitor_off_time: '22:00', monitor_on_time: '06:00', monitor_idle_minutes: 5, auto_update_enabled: true };
+        let bgConfig = { rotate: false, interval: 300, selected: [], available: [], enable_radar: true, test_radar: false, radar_loop: true, radar_filter_mode: 'clean', radar_reset_interval: 10, schedule_reset_interval: 15, panel_opacity: 35, burn_cooldown_minutes: 15, screensaver_enabled: true, screensaver_folder: 'Family', screensaver_idle_minutes: 5, screensaver_slide_seconds: 15, monitor_sleep_enabled: true, monitor_off_time: '22:00', monitor_on_time: '06:00', monitor_idle_minutes: 5, auto_update_enabled: true };
         let currentBgIndex = 0;
         let bgRotationInterval = null;
         let currentRadarLat = {{ radar_lat | default(home_lat) | default(0.0) }};
         let currentRadarLon = {{ radar_lon | default(home_lon) | default(0.0) }};
         let radarTargetMarker = null;
+
+        function applyBurnCooldownLabel(val) {
+            const mins = parseInt(val, 10);
+            const labelEl = document.getElementById('burn-cooldown-val');
+            if (labelEl) labelEl.innerText = (!isNaN(mins) && mins > 0) ? `${mins} min` : 'Off';
+        }
 
         function applyPanelOpacity(val) {
             const pct = parseInt(val, 10) || 35;
@@ -1936,6 +1952,7 @@
                 if (bgConfig.radar_reset_interval === undefined) bgConfig.radar_reset_interval = 10;
                 if (bgConfig.schedule_reset_interval === undefined) bgConfig.schedule_reset_interval = 15;
                 if (bgConfig.panel_opacity === undefined) bgConfig.panel_opacity = 35;
+                if (bgConfig.burn_cooldown_minutes === undefined) bgConfig.burn_cooldown_minutes = 15;
                 if (bgConfig.screensaver_enabled === undefined) bgConfig.screensaver_enabled = true;
                 if (bgConfig.screensaver_folder === undefined) bgConfig.screensaver_folder = 'Family';
                 if (bgConfig.screensaver_idle_minutes === undefined) bgConfig.screensaver_idle_minutes = 5;
@@ -1964,6 +1981,9 @@
                 const slider = document.getElementById('panel-opacity-slider');
                 if (slider) slider.value = bgConfig.panel_opacity;
                 applyPanelOpacity(bgConfig.panel_opacity);
+                const burnSlider = document.getElementById('burn-cooldown-slider');
+                if (burnSlider) burnSlider.value = bgConfig.burn_cooldown_minutes;
+                applyBurnCooldownLabel(bgConfig.burn_cooldown_minutes);
 
                 const ssToggle = document.getElementById('screensaver-enabled-toggle');
                 if (ssToggle) ssToggle.checked = Boolean(bgConfig.screensaver_enabled);
@@ -2017,6 +2037,9 @@
             bgConfig.schedule_reset_interval = parseInt(document.getElementById('schedule-reset').value, 10) || 15;
             const opacityVal = parseInt(document.getElementById('panel-opacity-slider').value, 10);
             bgConfig.panel_opacity = isNaN(opacityVal) ? 35 : opacityVal;
+            const burnSliderEl = document.getElementById('burn-cooldown-slider');
+            const burnVal = burnSliderEl ? parseInt(burnSliderEl.value, 10) : 15;
+            bgConfig.burn_cooldown_minutes = isNaN(burnVal) ? 15 : burnVal;
             const ssToggle = document.getElementById('screensaver-enabled-toggle');
             bgConfig.screensaver_enabled = ssToggle ? ssToggle.checked : true;
             const ssFolder = document.getElementById('screensaver-folder');
@@ -2054,6 +2077,7 @@
                         radar_reset_interval: bgConfig.radar_reset_interval,
                         schedule_reset_interval: bgConfig.schedule_reset_interval,
                         panel_opacity: bgConfig.panel_opacity,
+                        burn_cooldown_minutes: bgConfig.burn_cooldown_minutes,
                         screensaver_enabled: bgConfig.screensaver_enabled,
                         screensaver_folder: bgConfig.screensaver_folder,
                         screensaver_idle_minutes: bgConfig.screensaver_idle_minutes,
