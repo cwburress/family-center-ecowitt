@@ -4245,8 +4245,13 @@
                 if (outEl && d.outdoor_temp !== null && d.outdoor_temp !== undefined) outEl.textContent = `${d.outdoor_temp.toFixed(1)}°${u}`;
                 if (feelsEl) {
                     const fl = (d.feels_like !== null && d.feels_like !== undefined) ? `${d.feels_like.toFixed(1)}°` : '--°';
-                    const dp = (d.dew_point !== null && d.dew_point !== undefined) ? `${d.dew_point.toFixed(1)}°` : '--°';
-                    feelsEl.textContent = `Feels ${fl} • Dew ${dp}`;
+                    let comfort = '';
+                    if (d.dew_point !== null && d.dew_point !== undefined) {
+                        const dp = d.dew_point;
+                        const label = dp >= 70 ? 'Oppressive' : (dp >= 65 ? 'Muggy' : (dp >= 60 ? 'Slightly Humid' : (dp >= 50 ? 'Comfortable' : 'Dry')));
+                        comfort = ` • ${label} (Dew ${dp.toFixed(0)}°)`;
+                    }
+                    feelsEl.textContent = `Feels ${fl}${comfort}`;
                 }
                 if (inEl && d.indoor_temp !== null && d.indoor_temp !== undefined) inEl.textContent = `${d.indoor_temp.toFixed(1)}°${d.indoor_unit || u}`;
                 if (inHumEl) {
