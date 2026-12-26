@@ -1079,7 +1079,7 @@
                                     <div style="flex: 1; min-height: 0; background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden;">
                                         <div style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #475569; flex-shrink: 0;">Wind Speed &amp; Dir</div>
                                         <div style="position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;">
-                                            <svg id="eco-wind-svg" viewBox="0 0 180 180" onclick="toggleEcowittWindMode(event)" style="width: 100%; height: 100%; max-width: 135px; max-height: 135px; cursor: pointer;" title="Tap to toggle: Black = blowing toward, Red = meteorological source">
+                                            <svg id="eco-wind-svg" viewBox="0 0 180 180" onclick="toggleEcowittWindMode(event)" style="width: 100%; height: 100%; max-width: 118px; max-height: 118px; cursor: pointer;" title="Tap to toggle: Black = blowing toward, Red = meteorological source">
                                                 <!-- Outer compass ring -->
                                                 <circle cx="90" cy="90" r="76" fill="rgba(255,255,255,0.55)" stroke="rgba(15,23,42,0.14)" stroke-width="2"/>
                                                 <!-- Speed gauge track -->
@@ -1140,18 +1140,26 @@
                             </div>
 
                             <!-- Bottom: Full-width 24h Outside Temp Line Graph -->
-                            <div style="background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 12px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;">
+                            <div style="background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 12px; display: flex; flex-direction: column; gap: 3px; flex-shrink: 0;">
                                 <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
                                     <span style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">24h Outside Temp</span>
                                     <span id="eco-temp-hilo" style="font-size: clamp(0.68rem, 2.6cqw, 0.86rem); font-weight: 800; color: #334155;">Collecting 24h data...</span>
                                 </div>
-                                <svg id="eco-temp-sparkline" viewBox="0 0 320 52" preserveAspectRatio="none" style="width: 100%; height: 48px; display: block;">
+                                <svg id="eco-temp-sparkline" viewBox="0 0 320 76" preserveAspectRatio="none" style="width: 100%; height: 74px; display: block;">
                                     <defs>
                                         <linearGradient id="ecoTempFill" x1="0" y1="0" x2="0" y2="1">
                                             <stop offset="0%" stop-color="#f97316" stop-opacity="0.32"/>
                                             <stop offset="100%" stop-color="#f97316" stop-opacity="0.02"/>
                                         </linearGradient>
                                     </defs>
+                                    <!-- Horizontal reference lines -->
+                                    <line x1="34" y1="10" x2="316" y2="10" stroke="rgba(15,23,42,0.12)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="34" y1="38" x2="316" y2="38" stroke="rgba(15,23,42,0.10)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="34" y1="66" x2="316" y2="66" stroke="rgba(15,23,42,0.12)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <!-- Left-edge temperature markers -->
+                                    <text id="eco-temp-lbl-hi" x="30" y="13" text-anchor="end" font-size="10" font-weight="800" fill="#475569">--°</text>
+                                    <text id="eco-temp-lbl-mid" x="30" y="41" text-anchor="end" font-size="10" font-weight="700" fill="#64748b">--°</text>
+                                    <text id="eco-temp-lbl-lo" x="30" y="69" text-anchor="end" font-size="10" font-weight="800" fill="#475569">--°</text>
                                     <path id="eco-temp-area" d="" fill="url(#ecoTempFill)"/>
                                     <path id="eco-temp-line" d="" fill="none" stroke="#ea580c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
                                     <circle id="eco-temp-dot" cx="0" cy="0" r="3.5" fill="#ea580c" stroke="#ffffff" stroke-width="1.5" style="display: none;"/>
@@ -4329,20 +4337,27 @@
                 }
 
                 if (samples.length < 2 || !lineEl || !areaEl || !dotEl) return;
-                const W = 320, H = 52, padY = 6;
+                const xStart = 34, xEnd = 316, yTop = 10, yBot = 66;
                 const temps = samples.map(s => s.outdoor_temp);
                 const minT = Math.min(...temps);
                 const maxT = Math.max(...temps);
                 const span = Math.max(0.5, maxT - minT);
 
+                const lblHi = document.getElementById('eco-temp-lbl-hi');
+                const lblMid = document.getElementById('eco-temp-lbl-mid');
+                const lblLo = document.getElementById('eco-temp-lbl-lo');
+                if (lblHi) lblHi.textContent = `${Math.round(maxT)}°`;
+                if (lblMid) lblMid.textContent = `${Math.round((maxT + minT) / 2)}°`;
+                if (lblLo) lblLo.textContent = `${Math.round(minT)}°`;
+
                 const pts = samples.map((s, idx) => {
-                    const x = (idx / (samples.length - 1)) * W;
-                    const y = H - padY - ((s.outdoor_temp - minT) / span) * (H - padY * 2);
+                    const x = xStart + (idx / (samples.length - 1)) * (xEnd - xStart);
+                    const y = yBot - ((s.outdoor_temp - minT) / span) * (yBot - yTop);
                     return [x, y];
                 });
 
                 const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-                const areaD = `${lineD} L${W},${H} L0,${H} Z`;
+                const areaD = `${lineD} L${xEnd},${yBot} L${xStart},${yBot} Z`;
                 lineEl.setAttribute('d', lineD);
                 areaEl.setAttribute('d', areaD);
                 const lastPt = pts[pts.length - 1];
