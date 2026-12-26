@@ -3199,8 +3199,10 @@
                 if (!mapInitialized) {
                     initRadar();
                     setTimeout(() => { if (map) map.invalidateSize(); }, 200);
+                    setTimeout(() => { if (map) map.invalidateSize(); }, 500);
                 } else {
                     setTimeout(() => { if (map) map.invalidateSize(); }, 100);
+                    setTimeout(() => { if (map) map.invalidateSize(); }, 450);
                 }
             } else {
                 radarPanel.style.display = 'none';
@@ -3226,6 +3228,18 @@
                 scrollWheelZoom: true,
                 attributionControl: false
             });
+
+            // Automatically resize Leaflet whenever GridStack finishes animating or resizing #radar-container
+            const radarContainerEl = document.getElementById('radar-container');
+            if (radarContainerEl && typeof ResizeObserver !== 'undefined') {
+                let resizeRaf = null;
+                new ResizeObserver(() => {
+                    if (resizeRaf) cancelAnimationFrame(resizeRaf);
+                    resizeRaf = requestAnimationFrame(() => {
+                        if (map) map.invalidateSize({ pan: false });
+                    });
+                }).observe(radarContainerEl);
+            }
 
             // Toggle fullscreen when tapping the map
             map.on('click', function() {
