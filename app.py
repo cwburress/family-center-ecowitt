@@ -1028,6 +1028,7 @@ threading.Thread(target=poll_service, args=('activity', get_school_activity, ACT
 ECOWITT_CACHE = {}
 ECOWITT_RECORDER = EcowittRecorder()
 BURN_BAN_CACHE = {}
+BURN_WIND_COOLDOWN_UNTIL = 0.0
 
 def burn_ban_poll_loop():
     global BURN_BAN_CACHE
@@ -1036,9 +1037,14 @@ def burn_ban_poll_loop():
         time.sleep(1800)
 
 def ecowitt_poll_loop():
-    global ECOWITT_CACHE
+    global ECOWITT_CACHE, BURN_WIND_COOLDOWN_UNTIL
     while True:
         ECOWITT_CACHE = fetch_ecowitt_livedata()
+        if ECOWITT_CACHE.get("online"):
+            spd = ECOWITT_CACHE.get("wind_speed") or 0.0
+            gst = ECOWITT_CACHE.get("wind_gust") or 0.0
+            if spd >= 8.0 or gst >= 8.0:
+                BURN_WIND_COOLDOWN_UNTIL = time.time() + 900.0
         ECOWITT_RECORDER.ingest(ECOWITT_CACHE)
         time.sleep(5)
 
@@ -2046,6 +2052,7 @@ def api_ecowitt_live():
         BURN_BAN_CACHE = fetch_crawford_burn_ban("Crawford")
     payload = dict(ECOWITT_CACHE)
     payload["burn_ban"] = BURN_BAN_CACHE
+    payload["burn_wind_cooldown_sec"] = max(0, int(round(BURN_WIND_COOLDOWN_UNTIL - time.time())))
     return jsonify(payload)
 
 
