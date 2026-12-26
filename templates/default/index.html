@@ -4492,10 +4492,12 @@
 
                 function _tempToColor(t) {
                     const stops = [
-                        [20, [30, 58, 138]],    // Dark Blue (#1e3a8a)
-                        [32, [56, 189, 248]],   // Ice Blue (#38bdf8)
-                        [60, [255, 255, 255]],  // Mild White (#ffffff)
-                        [78, [249, 115, 22]],   // Warm Orange (#f97316)
+                        [20, [29, 78, 216]],    // Deep Blue (#1d4ed8)
+                        [32, [14, 165, 233]],   // Ice Blue (#0ea5e9)
+                        [50, [20, 184, 166]],   // Cool Teal (#14b8a6)
+                        [65, [34, 197, 94]],    // Mild Green (#22c55e)
+                        [76, [234, 179, 8]],    // Warm Yellow (#eab308)
+                        [86, [249, 115, 22]],   // Hot Orange (#f97316)
                         [95, [239, 68, 68]]     // Bright Red (#ef4444)
                     ];
                     if (t <= stops[0][0]) return `rgb(${stops[0][1].join(',')})`;
