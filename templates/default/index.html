@@ -1171,9 +1171,9 @@
                                 </div>
                                 <svg id="eco-temp-sparkline" viewBox="0 0 320 76" preserveAspectRatio="none" style="width: 100%; height: 74px; display: block;">
                                     <defs>
-                                        <linearGradient id="ecoTempFill" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="66">
-                                            <stop offset="0%" stop-color="#f97316" stop-opacity="0.95"/>
-                                            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.95"/>
+                                        <linearGradient id="ecoTempFill" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
+                                            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.95"/>
                                         </linearGradient>
                                     </defs>
                                     <!-- Solid colorized area underneath line -->
@@ -4517,13 +4517,20 @@
                 const gradEl = document.getElementById('ecoTempFill');
                 if (gradEl) {
                     gradEl.textContent = '';
-                    const numStops = 10;
-                    for (let i = 0; i <= numStops; i++) {
-                        const pct = i / numStops;
-                        const tAtStop = maxT - pct * (maxT - minT);
+                    const maxStops = 36;
+                    const step = Math.max(1, Math.floor((samples.length - 1) / maxStops));
+                    for (let idx = 0; idx < samples.length; idx += step) {
+                        const pct = (idx / (samples.length - 1)) * 100;
                         const stop = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-                        stop.setAttribute('offset', `${(pct * 100).toFixed(0)}%`);
-                        stop.setAttribute('stop-color', _tempToColor(tAtStop));
+                        stop.setAttribute('offset', `${pct.toFixed(1)}%`);
+                        stop.setAttribute('stop-color', _tempToColor(samples[idx].outdoor_temp));
+                        stop.setAttribute('stop-opacity', '0.95');
+                        gradEl.appendChild(stop);
+                    }
+                    if ((samples.length - 1) % step !== 0) {
+                        const stop = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+                        stop.setAttribute('offset', '100%');
+                        stop.setAttribute('stop-color', _tempToColor(samples[samples.length - 1].outdoor_temp));
                         stop.setAttribute('stop-opacity', '0.95');
                         gradEl.appendChild(stop);
                     }
