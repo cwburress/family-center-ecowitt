@@ -1032,7 +1032,25 @@ threading.Thread(target=poll_service, args=('activity', get_school_activity, ACT
 ECOWITT_CACHE = {}
 ECOWITT_RECORDER = EcowittRecorder()
 BURN_BAN_CACHE = {}
-BURN_WIND_COOLDOWN_UNTIL = 0.0
+BURN_STATE_FILE = os.path.join(BASE_DIR, 'burn_state.json')
+
+def _get_burn_cooldown_until():
+    try:
+        if os.path.exists(BURN_STATE_FILE):
+            with open(BURN_STATE_FILE, 'r', encoding='utf-8') as f:
+                return float((json.load(f) or {}).get("cooldown_until", 0.0))
+    except Exception:
+        pass
+    return 0.0
+
+def _set_burn_cooldown_until(ts_val):
+    tmp = BURN_STATE_FILE + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump({"cooldown_until": float(ts_val)}, f)
+        os.replace(tmp, BURN_STATE_FILE)
+    except Exception as e:
+        print(f"Error saving burn_state.json: {e}")
 
 def burn_ban_poll_loop():
     global BURN_BAN_CACHE
@@ -1041,7 +1059,7 @@ def burn_ban_poll_loop():
         time.sleep(1800)
 
 def ecowitt_poll_loop():
-    global ECOWITT_CACHE, BURN_WIND_COOLDOWN_UNTIL
+    global ECOWITT_CACHE
     while True:
         ECOWITT_CACHE = fetch_ecowitt_livedata()
         if ECOWITT_CACHE.get("online"):
@@ -1058,7 +1076,7 @@ def ecowitt_poll_loop():
                 except (TypeError, ValueError):
                     cooldown_mins = 15
                 if cooldown_mins > 0:
-                    BURN_WIND_COOLDOWN_UNTIL = time.time() + (cooldown_mins * 60.0)
+                    _set_burn_cooldown_until(time.time() + (cooldown_mins * 60.0))
         ECOWITT_RECORDER.ingest(ECOWITT_CACHE)
         time.sleep(5)
 
@@ -2066,7 +2084,7 @@ def api_ecowitt_live():
         BURN_BAN_CACHE = fetch_crawford_burn_ban("Crawford")
     payload = dict(ECOWITT_CACHE)
     payload["burn_ban"] = BURN_BAN_CACHE
-    payload["burn_wind_cooldown_sec"] = max(0, int(round(BURN_WIND_COOLDOWN_UNTIL - time.time())))
+    payload["burn_wind_cooldown_sec"] = max(0, int(round(_get_burn_cooldown_until() - time.time())))
     try:
         payload["burn_wind_mph"] = max(1, int(load_bg_settings().get("burn_wind_mph", 8)))
     except (TypeError, ValueError):

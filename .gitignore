@@ -33,6 +33,7 @@ ecowitt.db
 ecowitt.db-wal
 ecowitt.db-shm
 .ecowitt_db_writer.lock
+burn_state.json
 static/screensaver_cache/
 static/entrees_custom/
 static/todo_reward/
