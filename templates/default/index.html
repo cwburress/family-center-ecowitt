@@ -4485,9 +4485,8 @@
                     if (delta !== null && !isNaN(delta)) {
                         if (delta <= -0.10) callout = 'Storm Approaching';
                         else if (delta <= -0.05) callout = 'Weather Changing';
-                        else if (delta <= -0.02) callout = 'Dipping Slightly';
                         else if (delta >= 0.10) callout = 'Clearing Fast';
-                        else if (delta >= 0.03) callout = 'Fair Weather';
+                        else if (delta >= 0.05) callout = 'Fair Weather';
                         else if (pNum !== null && !isNaN(pNum) && pNum >= 30.10) callout = 'High & Steady';
                         else if (pNum !== null && !isNaN(pNum) && pNum <= 29.75) callout = 'Low & Unsettled';
                         else callout = 'Steady & Calm';
