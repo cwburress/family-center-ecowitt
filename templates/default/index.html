@@ -1176,7 +1176,7 @@
                                     <span style="font-size: clamp(0.62rem, 2.4cqw, 0.78rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">24h Outside Temp</span>
                                     <span id="eco-temp-hilo" style="font-size: clamp(0.68rem, 2.6cqw, 0.86rem); font-weight: 800; color: #334155;">Collecting 24h data...</span>
                                 </div>
-                                <svg id="eco-temp-sparkline" viewBox="0 0 320 76" preserveAspectRatio="none" style="width: 100%; height: 74px; display: block;">
+                                <svg id="eco-temp-sparkline" viewBox="0 0 320 176" preserveAspectRatio="none" style="width: 100%; height: 174px; display: block;">
                                     <defs>
                                         <linearGradient id="ecoTempFill" x1="0%" y1="0%" x2="100%" y2="0%">
                                             <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
@@ -1186,13 +1186,13 @@
                                     <!-- Solid colorized area underneath line -->
                                     <path id="eco-temp-area" d="" fill="url(#ecoTempFill)"/>
                                     <!-- Horizontal reference lines -->
-                                    <line x1="34" y1="10" x2="316" y2="10" stroke="rgba(15,23,42,0.16)" stroke-width="1" stroke-dasharray="3 3"/>
-                                    <line x1="34" y1="38" x2="316" y2="38" stroke="rgba(15,23,42,0.14)" stroke-width="1" stroke-dasharray="3 3"/>
-                                    <line x1="34" y1="66" x2="316" y2="66" stroke="rgba(15,23,42,0.16)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="34" y1="12" x2="316" y2="12" stroke="rgba(15,23,42,0.16)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="34" y1="88" x2="316" y2="88" stroke="rgba(15,23,42,0.14)" stroke-width="1" stroke-dasharray="3 3"/>
+                                    <line x1="34" y1="164" x2="316" y2="164" stroke="rgba(15,23,42,0.16)" stroke-width="1" stroke-dasharray="3 3"/>
                                     <!-- Left-edge temperature markers -->
-                                    <text id="eco-temp-lbl-hi" x="30" y="13" text-anchor="end" font-size="10" font-weight="800" fill="#475569">--°</text>
-                                    <text id="eco-temp-lbl-mid" x="30" y="41" text-anchor="end" font-size="10" font-weight="700" fill="#64748b">--°</text>
-                                    <text id="eco-temp-lbl-lo" x="30" y="69" text-anchor="end" font-size="10" font-weight="800" fill="#475569">--°</text>
+                                    <text id="eco-temp-lbl-hi" x="30" y="15" text-anchor="end" font-size="10" font-weight="800" fill="#475569">--°</text>
+                                    <text id="eco-temp-lbl-mid" x="30" y="91" text-anchor="end" font-size="10" font-weight="700" fill="#64748b">--°</text>
+                                    <text id="eco-temp-lbl-lo" x="30" y="167" text-anchor="end" font-size="10" font-weight="800" fill="#475569">--°</text>
                                     <path id="eco-temp-line" d="" fill="none" stroke="rgba(15,23,42,0.78)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
                                     <circle id="eco-temp-dot" cx="0" cy="0" r="3.5" fill="#0f172a" stroke="#ffffff" stroke-width="1.5" style="display: none;"/>
                                 </svg>
@@ -4598,7 +4598,7 @@
                 }
 
                 if (samples.length < 2 || !lineEl || !areaEl || !dotEl) return;
-                const xStart = 34, xEnd = 316, yTop = 10, yBot = 66;
+                const xStart = 34, xEnd = 316, yTop = 12, yBot = 164;
                 const temps = samples.map(s => s.outdoor_temp);
                 const minT = Math.min(...temps);
                 const maxT = Math.max(...temps);
