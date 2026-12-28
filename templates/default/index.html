@@ -4840,8 +4840,7 @@
                 ['Wind', d.wind_speed !== null ? `${d.wind_speed.toFixed(1)} mph ${d.wind_dir_cardinal || ''}` : '--', `Gust ${d.wind_gust !== null ? d.wind_gust.toFixed(1) : '--'} mph`],
                 ['Pressure', d.pressure_rel || '--', `Daily Max Gust ${d.wind_max_daily !== null ? d.wind_max_daily.toFixed(1) : '--'} mph`],
                 ['Solar / UV', d.solar_rad || '--', `UV Index ${d.uv_index !== null ? d.uv_index : '--'}`],
-                ['Rain Today', d.rain_daily_text || '0.00 in', `Rate ${d.rain_rate_text || '0.00 in/Hr'}`],
-                ['Wildfire Risk', (d.burn_ban && d.burn_ban.risk_level) || '--', (d.burn_ban && d.burn_ban.active) ? 'Crawford Burn Ban' : 'No County Burn Ban']
+                ['Rain Today', d.rain_daily_text || '0.00 in', `Rate ${d.rain_rate_text || '0.00 in/Hr'}`]
             ];
             cards.forEach(([k, v, sub]) => {
                 const el = document.createElement('div');
@@ -4956,6 +4955,14 @@
                 }
             }
 
+            // 9. Wildfire Risk / Burn Ban
+            const riskLvl = (d.burn_ban && d.burn_ban.risk_level) ? d.burn_ban.risk_level.toUpperCase() : '--';
+            const banActive = Boolean(d.burn_ban && d.burn_ban.active);
+            const wfTitle = banActive ? 'BURN BAN' : `${riskLvl} RISK`;
+            const wfSub = banActive ? 'Crawford County Ban Active' : 'No Crawford County Burn Ban';
+            const wfBg = (banActive || riskLvl === 'HIGH' || riskLvl === 'EXTREME') ? '#fee2e2' : (riskLvl === 'MODERATE' ? '#fef3c7' : '#f8fafc');
+            const wfColor = (banActive || riskLvl === 'HIGH' || riskLvl === 'EXTREME') ? '#991b1b' : (riskLvl === 'MODERATE' ? '#92400e' : '#334155');
+
             const items = [
                 ['Open Windows', winTitle, winSub, winBg, winColor],
                 ['Frost / Freeze', frostTitle, frostSub, frostBg, frostColor],
@@ -4965,6 +4972,7 @@
                 ['Outdoor Drying', dryTitle, drySub, dryBg, dryColor],
                 ['Patio / Bugs', patioTitle, patioSub, patioBg, patioColor],
                 ['Temp Trend', swingTitle, swingSub, swingBg, swingColor],
+                ['Wildfire Risk', wfTitle, wfSub, wfBg, wfColor],
             ];
 
             items.forEach(([k, v, sub, bg, col]) => {
