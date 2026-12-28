@@ -1104,7 +1104,14 @@
                                         </div>
                                         <div id="eco-gust" style="font-size: clamp(0.66rem, 2.5cqw, 0.84rem); font-weight: 800; color: #334155; flex-shrink: 0; text-align: center; line-height: 1.1;">Gust --</div>
                                     </div>
-                                    <div style="background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 6px 10px; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; flex-shrink: 0;">
+                                    <div style="background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; flex-shrink: 0;">
+                                        <div style="font-size: clamp(0.6rem, 2.2cqw, 0.74rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Barometer Outlook</div>
+                                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
+                                            <div id="eco-baro-callout" style="font-size: clamp(0.95rem, 4.2cqw, 1.25rem); font-weight: 900; color: #0f172a; line-height: 1.1;">--</div>
+                                            <div id="eco-baro-delta" style="font-size: clamp(0.65rem, 2.3cqw, 0.8rem); font-weight: 700; color: #334155;">3h --</div>
+                                        </div>
+                                    </div>
+                                    <div style="background: rgba(255,255,255,0.52); border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 5px 10px; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; flex-shrink: 0;">
                                         <div style="font-size: clamp(0.6rem, 2.2cqw, 0.75rem); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #475569;">Air Comfort</div>
                                         <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
                                             <div id="eco-comfort-label" style="font-size: clamp(1rem, 4.8cqw, 1.45rem); font-weight: 900; color: #0f172a; line-height: 1.1;">--</div>
@@ -4425,6 +4432,8 @@
                 const inHumEl = document.getElementById('eco-in-hum');
                 const pressureValEl = document.getElementById('eco-pressure-val');
                 const pressureTrendEl = document.getElementById('eco-pressure-trend');
+                const baroCalloutEl = document.getElementById('eco-baro-callout');
+                const baroDeltaEl = document.getElementById('eco-baro-delta');
                 const windNumEl = document.getElementById('eco-wind-num');
                 const windUnitEl = document.getElementById('eco-wind-unit');
                 const windArcEl = document.getElementById('eco-wind-arc');
@@ -4466,6 +4475,28 @@
                     } else {
                         pressureTrendEl.style.display = 'none';
                     }
+                }
+                if (baroCalloutEl && baroDeltaEl) {
+                    const pNum = d.pressure_rel ? parseFloat(String(d.pressure_rel).split(' ')[0]) : null;
+                    const delta = (lastEcowittSummary && lastEcowittSummary.pressure_delta_3h !== null && lastEcowittSummary.pressure_delta_3h !== undefined)
+                        ? Number(lastEcowittSummary.pressure_delta_3h)
+                        : null;
+                    let callout = 'Steady & Calm';
+                    if (delta !== null && !isNaN(delta)) {
+                        if (delta <= -0.10) callout = 'Storm Approaching';
+                        else if (delta <= -0.05) callout = 'Weather Changing';
+                        else if (delta <= -0.02) callout = 'Dipping Slightly';
+                        else if (delta >= 0.10) callout = 'Clearing Fast';
+                        else if (delta >= 0.03) callout = 'Fair Weather';
+                        else if (pNum !== null && !isNaN(pNum) && pNum >= 30.10) callout = 'High & Steady';
+                        else if (pNum !== null && !isNaN(pNum) && pNum <= 29.75) callout = 'Low & Unsettled';
+                        else callout = 'Steady & Calm';
+                        const sign = delta > 0 ? '+' : '';
+                        baroDeltaEl.textContent = `3h ${sign}${delta.toFixed(2)}"`;
+                    } else {
+                        baroDeltaEl.textContent = '3h building...';
+                    }
+                    baroCalloutEl.textContent = callout;
                 }
 
                 const spd = (d.wind_speed !== null && d.wind_speed !== undefined) ? d.wind_speed : null;
