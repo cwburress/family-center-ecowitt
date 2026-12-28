@@ -3432,7 +3432,13 @@
             </div>
 
             <!-- Live Sensor Grid -->
-            <div id="eco-modal-sensors" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 18px;"></div>
+            <div id="eco-modal-sensors" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px;"></div>
+
+            <!-- Derived Insights & Quick Decisions -->
+            <div style="margin-bottom: 16px;">
+                <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #475569; margin-bottom: 8px;">Derived Insights &amp; Conditions</div>
+                <div id="eco-modal-derived" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px;"></div>
+            </div>
 
             <!-- Charts Grid -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; margin-bottom: 18px;">
@@ -4854,6 +4860,130 @@
             });
         }
 
+        function _renderModalDerived(d, samples24h, sum24h) {
+            const grid = document.getElementById('eco-modal-derived');
+            if (!grid) return;
+            grid.textContent = '';
+            if (!d || !d.online) return;
+
+            const tOut = d.outdoor_temp;
+            const tIn = d.indoor_temp;
+            const dp = d.dew_point;
+            const wnd = d.wind_speed ?? 0;
+            const gst = d.wind_gust ?? 0;
+            const rh = d.outdoor_humidity ? parseFloat(String(d.outdoor_humidity).replace('%', '')) : null;
+            const solar = d.solar_rad ? parseFloat(String(d.solar_rad).split(' ')[0]) : null;
+            const uv = d.uv_index ?? 0;
+            const spread = (tOut !== null && dp !== null) ? (tOut - dp) : null;
+
+            // 1. Open Windows
+            let winTitle = 'KEEP CLOSED', winSub = '', winBg = '#f8fafc', winColor = '#334155';
+            if (tOut !== null && dp !== null) {
+                const diffTxt = tIn !== null ? `${Math.abs(tIn - tOut).toFixed(0)}° ${tOut < tIn ? 'cooler' : 'warmer'} out` : '';
+                if (!d.is_raining && tOut >= 62 && tOut <= 76 && dp < 60 && wnd < 15) {
+                    winTitle = 'OPEN WINDOWS'; winBg = '#dcfce7'; winColor = '#166534';
+                }
+                winSub = d.is_raining ? 'Raining outside' : (dp >= 60 ? `Muggy (Dew ${dp.toFixed(0)}°)` : (diffTxt || `${tOut.toFixed(0)}° outside`));
+            }
+
+            // 2. Frost / Freeze Watch
+            let frostTitle = 'NO FROST', frostSub = 'Above freezing', frostBg = '#f8fafc', frostColor = '#334155';
+            if (tOut !== null) {
+                if (tOut <= 28) { frostTitle = 'HARD FREEZE'; frostBg = '#dbeafe'; frostColor = '#1e3a8a'; frostSub = `${tOut.toFixed(1)}°F — Drip faucets`; }
+                else if (tOut <= 32) { frostTitle = 'FREEZE'; frostBg = '#e0f2fe'; frostColor = '#0369a1'; frostSub = `${tOut.toFixed(1)}°F — Protect plants`; }
+                else if (tOut <= 37 && spread !== null && spread <= 6) { frostTitle = 'FROST RISK'; frostBg = '#e0f2fe'; frostColor = '#0369a1'; frostSub = `Spread ${spread.toFixed(1)}° • ${tOut.toFixed(1)}°F`; }
+                else { frostSub = `${tOut.toFixed(1)}°F (${(tOut - 32).toFixed(0)}° above 32°)`; }
+            }
+
+            // 3. Fog / Dew Spread
+            let fogTitle = 'CLEAR AIR', fogSub = '--', fogBg = '#f8fafc', fogColor = '#334155';
+            if (spread !== null) {
+                if (spread <= 4) { fogTitle = 'FOG / DEW LIKELY'; fogBg = '#fef3c7'; fogColor = '#92400e'; }
+                else if (spread <= 8) { fogTitle = 'DEW POSSIBLE'; fogBg = '#f8fafc'; fogColor = '#0369a1'; }
+                fogSub = `Temp–Dew spread ${spread.toFixed(1)}°`;
+            }
+
+            // 4. Sky Brightness
+            let skyTitle = 'DUSK / NIGHT', skySub = '--', skyBg = '#f8fafc', skyColor = '#334155';
+            if (solar !== null && !isNaN(solar)) {
+                if (solar >= 500) { skyTitle = 'FULL SUN'; skyBg = '#fef9c3'; skyColor = '#854d0e'; }
+                else if (solar >= 200) { skyTitle = 'BRIGHT'; skyBg = '#fef9c3'; skyColor = '#a16207'; }
+                else if (solar >= 25) { skyTitle = 'OVERCAST / SHADE'; }
+                skySub = `${solar.toFixed(0)} W/m²`;
+            }
+
+            // 5. UV / Sunscreen
+            let uvTitle = 'LOW UV', uvSub = `UV ${uv}`, uvBg = '#f8fafc', uvColor = '#334155';
+            if (uv >= 8) { uvTitle = 'VERY HIGH UV'; uvBg = '#fee2e2'; uvColor = '#991b1b'; uvSub = `UV ${uv} — Sunscreen + shade`; }
+            else if (uv >= 6) { uvTitle = 'HIGH UV'; uvBg = '#ffedd5'; uvColor = '#9a3412'; uvSub = `UV ${uv} — Sunscreen`; }
+            else if (uv >= 3) { uvTitle = 'MODERATE UV'; uvBg = '#fef9c3'; uvColor = '#854d0e'; uvSub = `UV ${uv} — Sunglasses`; }
+
+            // 6. Drying / Outdoor Chores
+            let dryTitle = 'FAIR TO DRY', drySub = '--', dryBg = '#f8fafc', dryColor = '#334155';
+            if (d.is_raining) { dryTitle = 'WET / RAIN'; dryBg = '#e0f2fe'; dryColor = '#0369a1'; drySub = 'Hold outdoor chores'; }
+            else if (rh !== null && rh < 65 && (dp === null || dp < 60) && wnd >= 2 && wnd <= 18) { dryTitle = 'GREAT TO DRY'; dryBg = '#dcfce7'; dryColor = '#166534'; drySub = `${rh.toFixed(0)}% RH • ${wnd.toFixed(0)} mph breeze`; }
+            else if (rh !== null && rh >= 75) { dryTitle = 'SLOW DRYING'; drySub = `High ${rh.toFixed(0)}% RH`; }
+            else if (rh !== null) { drySub = `${rh.toFixed(0)}% RH • ${wnd.toFixed(0)} mph`; }
+
+            // 7. Patio / Mosquitoes
+            let patioTitle = 'COMFORTABLE', patioSub = '--', patioBg = '#f8fafc', patioColor = '#334155';
+            if (d.is_raining) { patioTitle = 'RAINY PATIO'; patioBg = '#e0f2fe'; patioColor = '#0369a1'; patioSub = 'Move indoors'; }
+            else if (gst >= 18) { patioTitle = 'GUSTY PATIO'; patioBg = '#fef3c7'; patioColor = '#92400e'; patioSub = `Gusts ${gst.toFixed(0)} mph`; }
+            else if (tOut !== null && dp !== null && tOut >= 60 && dp >= 55 && wnd < 8) { patioTitle = 'BUGGY / SPRAY'; patioBg = '#fef3c7'; patioColor = '#92400e'; patioSub = `Warm, humid (${dp.toFixed(0)}° dew), calm`; }
+            else if (tOut !== null) { patioSub = `Feels ${(d.feels_like ?? tOut).toFixed(0)}° • Wind ${wnd.toFixed(0)} mph`; }
+
+            // 8. 1h & 24h Temp Swing
+            let swingTitle = '--', swingSub = 'Building 24h history', swingBg = '#f8fafc', swingColor = '#334155';
+            if (Array.isArray(samples24h) && samples24h.length >= 2) {
+                const latest = samples24h[samples24h.length - 1];
+                const target1h = latest.bucket_ts - 3600;
+                let prev1h = null;
+                for (let i = samples24h.length - 1; i >= 0; i--) {
+                    if (samples24h[i].bucket_ts <= target1h && samples24h[i].outdoor_temp !== null) {
+                        prev1h = samples24h[i];
+                        break;
+                    }
+                }
+                if (prev1h && latest.outdoor_temp !== null) {
+                    const d1h = latest.outdoor_temp - prev1h.outdoor_temp;
+                    swingTitle = `${d1h >= 0 ? '+' : ''}${d1h.toFixed(1)}° / 1h`;
+                    swingColor = d1h >= 2 ? '#c2410c' : (d1h <= -2 ? '#0369a1' : '#334155');
+                } else if (sum24h && sum24h.max_outdoor_temp !== null && sum24h.min_outdoor_temp !== null) {
+                    swingTitle = `${(sum24h.max_outdoor_temp - sum24h.min_outdoor_temp).toFixed(1)}° Swing`;
+                }
+                if (sum24h && sum24h.max_outdoor_temp !== null && sum24h.min_outdoor_temp !== null) {
+                    swingSub = `24h range ${sum24h.min_outdoor_temp}°–${sum24h.max_outdoor_temp}°`;
+                }
+            }
+
+            const items = [
+                ['Open Windows', winTitle, winSub, winBg, winColor],
+                ['Frost / Freeze', frostTitle, frostSub, frostBg, frostColor],
+                ['Fog / Dew', fogTitle, fogSub, fogBg, fogColor],
+                ['Sky Brightness', skyTitle, skySub, skyBg, skyColor],
+                ['UV Advisory', uvTitle, uvSub, uvBg, uvColor],
+                ['Outdoor Drying', dryTitle, drySub, dryBg, dryColor],
+                ['Patio / Bugs', patioTitle, patioSub, patioBg, patioColor],
+                ['Temp Trend', swingTitle, swingSub, swingBg, swingColor],
+            ];
+
+            items.forEach(([k, v, sub, bg, col]) => {
+                const el = document.createElement('div');
+                el.style.cssText = `background: ${bg}; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;`;
+                const t = document.createElement('div');
+                t.style.cssText = 'font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #64748b;';
+                t.textContent = k;
+                const val = document.createElement('div');
+                val.style.cssText = `font-size: 1.05rem; font-weight: 900; color: ${col}; margin-top: 2px;`;
+                val.textContent = v;
+                const s = document.createElement('div');
+                s.style.cssText = 'font-size: 0.76rem; font-weight: 600; color: #475569; margin-top: 2px;';
+                s.textContent = sub;
+                el.appendChild(t); el.appendChild(val); el.appendChild(s);
+                grid.appendChild(el);
+            });
+        }
+
         async function loadEcowittModal(rangeKey) {
             currentEcowittModalRange = rangeKey || '24h';
             document.querySelectorAll('.eco-range-btn').forEach(btn => {
@@ -4874,6 +5004,15 @@
                 _renderDualLineSvg('eco-chart-wind', samples.map(s => s.wind_speed), samples.map(s => s.wind_gust), '#0284c7', '#f59e0b', 1, timestamps, currentEcowittModalRange);
                 _renderDualLineSvg('eco-chart-press', samples.map(s => s.pressure_rel), [], '#6366f1', '#6366f1', 2, timestamps, currentEcowittModalRange);
                 _renderBarSvg('eco-chart-rain', samples.map(s => s.rain_daily), '#0ea5e9', timestamps, currentEcowittModalRange);
+
+                if (currentEcowittModalRange === '24h') {
+                    _renderModalDerived(lastEcowittData, samples, sum);
+                } else {
+                    fetch('/api/ecowitt/history?range=24h&t=' + Date.now(), { cache: 'no-store' })
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d24 => _renderModalDerived(lastEcowittData, d24 ? d24.samples : [], d24 ? d24.summary : null))
+                        .catch(() => _renderModalDerived(lastEcowittData, [], null));
+                }
 
                 const tm = document.getElementById('eco-chart-temp-meta');
                 if (tm) tm.textContent = (sum.min_outdoor_temp !== null && sum.max_outdoor_temp !== null) ? `Low ${sum.min_outdoor_temp}° • High ${sum.max_outdoor_temp}°` : '';
