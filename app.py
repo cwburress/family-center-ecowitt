@@ -16,6 +16,8 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from dotenv import load_dotenv
+from ecowitt_client import fetch_ecowitt_livedata, fetch_crawford_burn_ban
+from ecowitt_db import EcowittRecorder, query_history, query_events
 
 # Load variables from .env
 load_dotenv()
@@ -118,11 +120,15 @@ def load_bg_settings():
                     settings["monitor_idle_minutes"] = 5
                 if "auto_update_enabled" not in settings:
                     settings["auto_update_enabled"] = True
+                if "burn_cooldown_minutes" not in settings:
+                    settings["burn_cooldown_minutes"] = 15
+                if "burn_wind_mph" not in settings:
+                    settings["burn_wind_mph"] = 8
                 return settings
         except Exception:
             pass
     default_coords = f"{HOME_LAT}, {HOME_LON}" if (HOME_LAT != '0.0' or HOME_LON != '0.0') else ""
-    return {"rotate": False, "interval": 300, "selected": ["background.jpg"], "enable_radar": True, "test_radar": False, "enable_location_resolver": True, "enable_clothing": True, "radar_coords": default_coords, "radar_loop": True, "radar_filter_mode": "clean", "radar_reset_interval": 10, "schedule_reset_interval": 15, "panel_opacity": 35, "screensaver_enabled": True, "screensaver_folder": "Family", "screensaver_idle_minutes": 5, "screensaver_slide_seconds": 15, "monitor_sleep_enabled": True, "monitor_off_time": "22:00", "monitor_on_time": "06:00", "monitor_idle_minutes": 5, "auto_update_enabled": True}
+    return {"rotate": False, "interval": 300, "selected": ["background.jpg"], "enable_radar": True, "test_radar": False, "enable_location_resolver": True, "enable_clothing": True, "radar_coords": default_coords, "radar_loop": True, "radar_filter_mode": "clean", "radar_reset_interval": 10, "schedule_reset_interval": 15, "panel_opacity": 35, "screensaver_enabled": True, "screensaver_folder": "Family", "screensaver_idle_minutes": 5, "screensaver_slide_seconds": 15, "monitor_sleep_enabled": True, "monitor_off_time": "22:00", "monitor_on_time": "06:00", "monitor_idle_minutes": 5, "auto_update_enabled": True, "burn_cooldown_minutes": 15, "burn_wind_mph": 8}
 
 def save_bg_settings(new_settings):
     settings = load_bg_settings()
@@ -1023,6 +1029,60 @@ threading.Thread(target=poll_service, args=('weather', get_weather, WX_POLL), da
 threading.Thread(target=poll_service, args=('lunch', get_lunch_menu, LUNCH_POLL), daemon=True).start()
 threading.Thread(target=poll_service, args=('activity', get_school_activity, ACTIVITY_POLL), daemon=True).start()
 
+ECOWITT_CACHE = {}
+ECOWITT_RECORDER = EcowittRecorder()
+BURN_BAN_CACHE = {}
+BURN_STATE_FILE = os.path.join(BASE_DIR, 'burn_state.json')
+
+def _get_burn_cooldown_until():
+    try:
+        if os.path.exists(BURN_STATE_FILE):
+            with open(BURN_STATE_FILE, 'r', encoding='utf-8') as f:
+                return float((json.load(f) or {}).get("cooldown_until", 0.0))
+    except Exception:
+        pass
+    return 0.0
+
+def _set_burn_cooldown_until(ts_val):
+    tmp = BURN_STATE_FILE + '.tmp'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump({"cooldown_until": float(ts_val)}, f)
+        os.replace(tmp, BURN_STATE_FILE)
+    except Exception as e:
+        print(f"Error saving burn_state.json: {e}")
+
+def burn_ban_poll_loop():
+    global BURN_BAN_CACHE
+    while True:
+        BURN_BAN_CACHE = fetch_crawford_burn_ban("Crawford")
+        time.sleep(1800)
+
+def ecowitt_poll_loop():
+    global ECOWITT_CACHE
+    while True:
+        ECOWITT_CACHE = fetch_ecowitt_livedata()
+        if ECOWITT_CACHE.get("online"):
+            spd = ECOWITT_CACHE.get("wind_speed") or 0.0
+            gst = ECOWITT_CACHE.get("wind_gust") or 0.0
+            cfg = load_bg_settings()
+            try:
+                wind_limit = max(1.0, float(cfg.get("burn_wind_mph", 8)))
+            except (TypeError, ValueError):
+                wind_limit = 8.0
+            if spd >= wind_limit or gst >= wind_limit:
+                try:
+                    cooldown_mins = max(0, int(cfg.get("burn_cooldown_minutes", 15)))
+                except (TypeError, ValueError):
+                    cooldown_mins = 15
+                if cooldown_mins > 0:
+                    _set_burn_cooldown_until(time.time() + (cooldown_mins * 60.0))
+        ECOWITT_RECORDER.ingest(ECOWITT_CACHE)
+        time.sleep(5)
+
+threading.Thread(target=burn_ban_poll_loop, daemon=True).start()
+threading.Thread(target=ecowitt_poll_loop, daemon=True).start()
+
 try:
     from sync_basketball import sync_basketball_games
 except ImportError:
@@ -1592,7 +1652,7 @@ def _sanitize_layout_items(items, fallback=None):
         fallback = DEFAULT_LAYOUT_NORMAL
     if not isinstance(items, list):
         return fallback
-    valid_ids = {item["id"] for item in DEFAULT_LAYOUT_RADAR} | {m["widget_id"] for m in SCHOOL_MENUS.values()} | {"todo", "packages"}
+    valid_ids = {item["id"] for item in DEFAULT_LAYOUT_RADAR} | {m["widget_id"] for m in SCHOOL_MENUS.values()} | {"todo", "packages", "ecowitt"}
     cleaned = []
     for item in items:
         wid = str(item.get("id") or "")
@@ -2013,6 +2073,38 @@ def save_packages(data):
     """Persist tracked packages to packages.json."""
     with open(PACKAGES_FILE, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=2)
+
+
+@app.route('/api/ecowitt/live', methods=['GET'])
+def api_ecowitt_live():
+    global ECOWITT_CACHE, BURN_BAN_CACHE
+    if not ECOWITT_CACHE:
+        ECOWITT_CACHE = fetch_ecowitt_livedata()
+    if not BURN_BAN_CACHE:
+        BURN_BAN_CACHE = fetch_crawford_burn_ban("Crawford")
+    payload = dict(ECOWITT_CACHE)
+    payload["burn_ban"] = BURN_BAN_CACHE
+    payload["burn_wind_cooldown_sec"] = max(0, int(round(_get_burn_cooldown_until() - time.time())))
+    try:
+        payload["burn_wind_mph"] = max(1, int(load_bg_settings().get("burn_wind_mph", 8)))
+    except (TypeError, ValueError):
+        payload["burn_wind_mph"] = 8
+    return jsonify(payload)
+
+
+@app.route('/api/ecowitt/history', methods=['GET'])
+def api_ecowitt_history():
+    range_key = request.args.get('range', '24h').strip().lower()
+    return jsonify(query_history(range_key=range_key))
+
+
+@app.route('/api/ecowitt/events', methods=['GET'])
+def api_ecowitt_events():
+    try:
+        limit = int(request.args.get('limit', 50))
+    except (TypeError, ValueError):
+        limit = 50
+    return jsonify({"events": query_events(limit=limit)})
 
 
 @app.route('/api/packages', methods=['GET', 'POST', 'DELETE'])
