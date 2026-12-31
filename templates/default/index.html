@@ -4496,7 +4496,7 @@
                         else if (delta >= 0.10) callout = 'Clearing Fast';
                         else if (delta >= 0.05) callout = 'Fair Weather';
                         else if (pNum !== null && !isNaN(pNum) && pNum >= 30.10) callout = 'High & Steady';
-                        else if (pNum !== null && !isNaN(pNum) && pNum <= 29.75) callout = 'Low & Unsettled';
+                        else if (pNum !== null && !isNaN(pNum) && pNum <= 29.75) callout = 'Low & Steady';
                         else callout = 'Steady & Calm';
                         const sign = delta > 0 ? '+' : '';
                         baroDeltaEl.textContent = `3h ${sign}${delta.toFixed(2)}"`;
